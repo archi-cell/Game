@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memory Match — Card Shop</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <style>
+        /* ============================================
+   Tokens
+   ============================================ */
+        :root {
+            --case-navy: #1a1a2e;
+            --case-panel: #16213e;
+            --case-panel-light: #1f2c4f;
+            --accent: #e94560;
+            --accent-dark: #c22e4a;
+            --foil-gold: #f5c518;
+            --foil-gold-bright: #ffe27a;
+            --card-back: #0f3460;
+            --card-back-light: #1d4f8c;
+            --card-face: #f0ede4;
+            --ink: #1a1a2e;
+            --glass-border: rgba(245, 197, 24, 0.25);
+
+            /* theme accent defaults, swapped per theme */
+            --theme-a: #4ecb71;
+            --theme-b: #ff9f43;
+            --theme-c: #5d9cec;
+
+            --font-display: 'Bangers', cursive;
+            --font-body: 'Inter', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-body);
+            min-height: 100vh;
+            background:
+                radial-gradient(ellipse at top, #232842 0%, var(--case-navy) 60%, #0c0c18 100%);
+            color: var(--card-face);
+            display: flex;
+            justify-content: center;
+            padding: 24px 14px 48px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.001ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.001ms !important;
+            }
+        }
+
+        .shop {
+            width: 100%;
+            max-width: 680px;
+        }
+
+        /* ============================================
+   Header
+   ============================================ */
+        .shop-header {
+            text-align: center;
+            margin-bottom: 18px;
+        }
+
+        .shop-eyebrow {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--foil-gold);
+            margin: 0 0 4px;
+        }
+
+        .shop-title {
+            font-family: var(--font-display);
+            font-size: clamp(34px, 8vw, 52px);
+            letter-spacing: 1px;
+            margin: 0;
+            background: linear-gradient(180deg, var(--foil-gold-bright) 0%, var(--foil-gold) 60%, var(--accent) 130%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        /* ============================================
+   Theme tabs
+   ============================================ */
+        .theme-tabs {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .theme-tab {
+            font-family: var(--font-body);
+            font-weight: 700;
+            font-size: 13px;
+            padding: 9px 16px;
+            border-radius: 999px;
+            border: 2px solid var(--glass-border);
+            background: var(--case-panel);
+            color: var(--card-face);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: all 0.15s ease;
+        }
+
+        .theme-tab .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+        }
+
+        .theme-tab[data-theme="elements"] .dot {
+            background: var(--theme-a);
+        }
+
+        .theme-tab[data-theme="moods"] .dot {
+            background: var(--theme-b);
+        }
+
+        .theme-tab[data-theme="impact"] .dot {
+            background: var(--theme-c);
+        }
+
+        .theme-tab:hover {
+            transform: translateY(-1px);
+            border-color: var(--foil-gold);
+        }
+
+        .theme-tab.active {
+            background: var(--foil-gold);
+            color: var(--case-navy);
+            border-color: var(--foil-gold-bright);
+        }
+
+        .theme-tab.active .dot {
+            background: var(--case-navy);
+        }
+
+        /* ============================================
+   Controls strip
+   ============================================ */
+        .controls-strip {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .size-options {
+            display: flex;
+            gap: 6px;
+        }
+
+        .size-btn {
+            font-family: var(--font-body);
+            font-weight: 600;
+            font-size: 12px;
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+            background: var(--case-panel);
+            color: var(--card-face);
+            cursor: pointer;
+        }
+
+        .size-btn.active {
+            background: var(--accent);
+            border-color: var(--accent-dark);
+        }
+
+        .new-game-btn {
+            font-family: var(--font-body);
+            font-weight: 700;
+            font-size: 13px;
+            padding: 9px 18px;
+            border-radius: 10px;
+            border: none;
+            background: linear-gradient(180deg, var(--accent) 0%, var(--accent-dark) 100%);
+            color: var(--card-face);
+            cursor: pointer;
+            box-shadow: 0 3px 0 #8c2138;
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+
+        .new-game-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .new-game-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #8c2138;
+        }
+
+        /* ============================================
+   Display case (stat readouts)
+   ============================================ */
+        .display-case {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .case-slot {
+            background: var(--case-panel);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 12px 10px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .case-slot::before {
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -20%;
+            width: 60%;
+            height: 200%;
+            background: linear-gradient(120deg, transparent, rgba(245, 197, 24, 0.08), transparent);
+            transform: rotate(20deg);
+        }
+
+        .case-label {
+            display: block;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--foil-gold);
+            opacity: 0.8;
+            margin-bottom: 3px;
+        }
+
+        .case-value {
+            font-family: var(--font-display);
+            font-size: clamp(20px, 5vw, 28px);
+            letter-spacing: 0.5px;
+            font-variant-numeric: tabular-nums;
+            transition: transform 0.15s ease;
+        }
+
+        .case-value.bump {
+            animation: bump 0.25s ease;
+        }
+
+        @keyframes bump {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.2);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        /* ============================================
+   Card grid
+   ============================================ */
+        .board {
+            display: grid;
+            gap: 10px;
+            perspective: 1000px;
+            margin-bottom: 18px;
+        }
+
+        .card {
+            position: relative;
+            aspect-ratio: 3 / 4;
+            cursor: pointer;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.45s cubic-bezier(.4, .2, .2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .card.flipped .card-inner,
+        .card.matched .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .card-back {
+            background:
+                repeating-linear-gradient(45deg, var(--card-back) 0 8px, var(--card-back-light) 8px 16px);
+            border: 2px solid var(--foil-gold);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4), inset 0 0 0 2px rgba(245, 197, 24, 0.3);
+        }
+
+        .card-back::after {
+            content: "✦";
+            font-size: clamp(16px, 5vw, 26px);
+            color: var(--foil-gold);
+            opacity: 0.85;
+        }
+
+        .card-front {
+            background: var(--card-face);
+            transform: rotateY(180deg);
+            border: 2px solid var(--foil-gold);
+            padding: 10%;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+        }
+
+        .card-front svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .card.matched .card-front {
+            animation: shimmer-pulse 0.8s ease;
+        }
+
+        .card.matched .card-back,
+        .card.matched .card-front {
+            border-color: var(--foil-gold-bright);
+        }
+
+        @keyframes shimmer-pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(245, 197, 24, 0.6), 0 4px 10px rgba(0, 0, 0, 0.4);
+            }
+
+            60% {
+                box-shadow: 0 0 0 10px rgba(245, 197, 24, 0), 0 4px 10px rgba(0, 0, 0, 0.4);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(245, 197, 24, 0), 0 4px 10px rgba(0, 0, 0, 0.4);
+            }
+        }
+
+        .card.matched {
+            cursor: default;
+        }
+
+        .card.shake .card-inner {
+            animation: shake 0.4s ease;
+        }
+
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: rotateY(180deg) translateX(0);
+            }
+
+            25% {
+                transform: rotateY(180deg) translateX(-5px);
+            }
+
+            75% {
+                transform: rotateY(180deg) translateX(5px);
+            }
+        }
+
+        .card:focus-visible .card-back,
+        .card:focus-visible .card-front {
+            outline: 3px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        /* grid sizing per board size */
+        .board[data-size="12"] {
+            grid-template-columns: repeat(4, 1fr);
+            max-width: 420px;
+            margin-inline: auto;
+        }
+
+        .board[data-size="16"] {
+            grid-template-columns: repeat(4, 1fr);
+            max-width: 480px;
+            margin-inline: auto;
+        }
+
+        .board[data-size="24"] {
+            grid-template-columns: repeat(6, 1fr);
+            max-width: 620px;
+            margin-inline: auto;
+        }
+
+        /* ============================================
+   Best scores panel
+   ============================================ */
+        .scores-panel {
+            background: var(--case-panel);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 16px 18px;
+        }
+
+        .scores-title {
+            font-family: var(--font-display);
+            font-size: 18px;
+            letter-spacing: 0.5px;
+            color: var(--foil-gold);
+            margin: 0 0 10px;
+        }
+
+        .scores-grid {
+            display: grid;
+            gap: 8px;
+        }
+
+        .score-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--case-panel-light);
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .score-row .theme-name {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .score-row .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .score-row .score-value {
+            font-variant-numeric: tabular-nums;
+            color: var(--card-face);
+            opacity: 0.9;
+        }
+
+        .score-row .score-value.empty {
+            opacity: 0.45;
+            font-weight: 500;
+            font-style: italic;
+        }
+
+        .score-row.beat-best {
+            animation: hs-flash 1.1s ease;
+        }
+
+        @keyframes hs-flash {
+
+            0%,
+            100% {
+                background: var(--case-panel-light);
+            }
+
+            30% {
+                background: var(--foil-gold);
+            }
+        }
+
+        /* ============================================
+   Win modal
+   ============================================ */
+        .win-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 10, 20, 0.78);
+            backdrop-filter: blur(3px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 50;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        .win-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .win-card {
+            background: var(--case-panel);
+            border: 2px solid var(--foil-gold);
+            border-radius: 18px;
+            padding: 28px 26px;
+            max-width: 340px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+        }
+
+        .win-title {
+            font-family: var(--font-display);
+            font-size: 30px;
+            color: var(--foil-gold);
+            margin: 0 0 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .win-stats {
+            font-size: 14px;
+            opacity: 0.9;
+            line-height: 1.6;
+            margin: 0 0 18px;
+        }
+
+        .win-stats strong {
+            color: var(--foil-gold-bright);
+        }
+
+        .win-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .win-btn {
+            font-family: var(--font-body);
+            font-weight: 700;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .win-btn.primary {
+            background: var(--accent);
+            color: var(--card-face);
+            box-shadow: 0 3px 0 #8c2138;
+        }
+
+        .win-btn.secondary {
+            background: transparent;
+            color: var(--card-face);
+            border: 1px solid var(--glass-border);
+        }
+
+        @media (max-width: 420px) {
+            .controls-strip {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .new-game-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="shop">
+        <header class="shop-header">
+            <p class="shop-eyebrow">The collector's counter</p>
+            <h1 class="shop-title">MEMORY MATCH</h1>
+        </header>
+
+        <nav class="theme-tabs" id="themeTabs">
+            <button class="theme-tab active" data-theme="elements"><span class="dot"></span> Elements</button>
+            <button class="theme-tab" data-theme="moods"><span class="dot"></span> Moods</button>
+            <button class="theme-tab" data-theme="impact"><span class="dot"></span> Impact</button>
+        </nav>
+
+        <div class="controls-strip">
+            <div class="size-options" id="sizeOptions">
+                <button class="size-btn" data-size="12">3×4</button>
+                <button class="size-btn active" data-size="16">4×4</button>
+                <button class="size-btn" data-size="24">4×6</button>
+            </div>
+            <button class="new-game-btn" id="newGameBtn">🔄 New Game</button>
+        </div>
+
+        <div class="display-case">
+            <div class="case-slot">
+                <span class="case-label">Moves</span>
+                <span class="case-value" id="movesVal">0</span>
+            </div>
+            <div class="case-slot">
+                <span class="case-label">Matches</span>
+                <span class="case-value" id="matchesVal">0/8</span>
+            </div>
+            <div class="case-slot">
+                <span class="case-label">Time</span>
+                <span class="case-value" id="timeVal">0:00</span>
+            </div>
+        </div>
+
+        <div class="board" id="board" data-size="16"></div>
+
+        <section class="scores-panel">
+            <h3 class="scores-title">Best Scores</h3>
+            <div class="scores-grid" id="scoresGrid"></div>
+        </section>
+    </div>
+
+    <div class="win-overlay" id="winOverlay">
+        <div class="win-card">
+            <h2 class="win-title" id="winTitle">All Matched!</h2>
+            <p class="win-stats" id="winStats"></p>
+            <div class="win-actions">
+                <button class="win-btn primary" id="winPlayAgain">Play Again</button>
+                <button class="win-btn secondary" id="winClose">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (() => {
+            "use strict";
+
+            /* ============================================
+               Original icon sets (no copyrighted characters)
+               Each theme = 12 unique SVG icons, used up to board size / 2
+               ============================================ */
+            const ICONS = {
+                elements: [
+                    // flame, droplet, leaf, bolt, snowflake, stone, wind, sun, moon, star, crystal, root
+                    `<svg viewBox="0 0 100 100"><path d="M50 10 C30 35 25 50 30 65 C33 75 42 82 50 82 C58 82 67 75 70 65 C75 50 70 35 50 10Z" fill="#ff7b54"/><path d="M50 35 C42 48 40 58 44 66 C46 71 50 73 50 73 C50 73 54 71 56 66 C60 58 58 48 50 35Z" fill="#ffd166"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><path d="M50 12 C35 35 25 52 25 65 C25 80 36 90 50 90 C64 90 75 80 75 65 C75 52 65 35 50 12Z" fill="#4ecdc4"/><ellipse cx="42" cy="62" rx="7" ry="10" fill="#a8e6e1" opacity="0.7"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><path d="M50 90 C50 60 30 50 20 25 C45 25 60 35 65 55 C70 35 60 20 50 10 C70 15 85 35 80 55 C75 75 60 85 50 90Z" fill="#4ecb71"/><path d="M50 90 L50 50" stroke="#2d8a48" stroke-width="3" fill="none"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><path d="M58 8 L28 55 L48 55 L40 92 L75 42 L52 42 Z" fill="#f5c518"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><g stroke="#9fd8ff" stroke-width="4" stroke-linecap="round"><line x1="50" y1="8" x2="50" y2="92"/><line x1="14" y1="28" x2="86" y2="72"/><line x1="14" y1="72" x2="86" y2="28"/></g><g fill="#9fd8ff"><circle cx="50" cy="8" r="4"/><circle cx="50" cy="92" r="4"/><circle cx="14" cy="28" r="4"/><circle cx="86" cy="72" r="4"/><circle cx="14" cy="72" r="4"/><circle cx="86" cy="28" r="4"/></g></svg>`,
+                    `<svg viewBox="0 0 100 100"><path d="M20 60 Q15 35 40 30 Q50 12 65 25 Q90 25 85 50 Q95 65 78 75 L25 75 Q8 72 20 60Z" fill="#9b8b7a"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><path d="M15 35 Q40 25 55 35 Q65 40 60 48 Q50 45 40 48" stroke="#c9d6e3" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M15 55 Q50 42 70 55 Q82 62 75 70 Q62 66 50 70" stroke="#c9d6e3" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M20 75 Q45 68 58 75" stroke="#c9d6e3" stroke-width="6" fill="none" stroke-linecap="round"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="20" fill="#ffd166"/><g stroke="#ffd166" stroke-width="5" stroke-linecap="round"><line x1="50" y1="10" x2="50" y2="22"/><line x1="50" y1="78" x2="50" y2="90"/><line x1="10" y1="50" x2="22" y2="50"/><line x1="78" y1="50" x2="90" y2="50"/><line x1="22" y1="22" x2="30" y2="30"/><line x1="70" y1="70" x2="78" y2="78"/><line x1="78" y1="22" x2="70" y2="30"/><line x1="30" y1="70" x2="22" y2="78"/></g></svg>`,
+                    `<svg viewBox="0 0 100 100"><path d="M62 12 C45 12 31 26 31 43 C31 60 45 74 62 74 C68 74 73 73 78 70 C68 78 55 83 41 80 C20 76 8 56 12 36 C16 16 36 5 55 9 C58 10 60 11 62 12Z" fill="#c9b8ff"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><path d="M50 8 L61 38 L93 38 L67 57 L77 88 L50 69 L23 88 L33 57 L7 38 L39 38 Z" fill="#f5c518"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><path d="M50 8 L75 30 L75 70 L50 92 L25 70 L25 30 Z" fill="#7fd1ff" opacity="0.85"/><path d="M50 8 L50 92 M25 30 L75 70 M75 30 L25 70" stroke="#fff" stroke-width="2" opacity="0.5"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><path d="M50 15 C35 35 25 55 30 72 C33 82 60 82 70 72 C75 60 72 45 65 35" stroke="#8b5e3c" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M40 50 Q30 55 28 65 M60 55 Q72 58 75 68" stroke="#8b5e3c" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`
+                ],
+                moods: [
+                    // expressive manga-style mood bursts: joy, rage, shock, calm, blush, determined, sparkle-eyes, tears, sweat-drop, star-struck, sleepy, fierce
+                    `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="#ffe27a"/><path d="M32 42 Q38 32 44 42" stroke="#1a1a2e" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M56 42 Q62 32 68 42" stroke="#1a1a2e" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M30 60 Q50 80 70 60" stroke="#1a1a2e" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="#ff7b7b"/><path d="M28 38 L44 46 M28 50 L44 44" stroke="#7a1010" stroke-width="4" stroke-linecap="round"/><path d="M72 38 L56 46 M72 50 L56 44" stroke="#7a1010" stroke-width="4" stroke-linecap="round"/><path d="M32 70 Q50 58 68 70" stroke="#7a1010" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="#ffd166"/><circle cx="38" cy="44" r="6" fill="#1a1a2e"/><circle cx="62" cy="44" r="6" fill="#1a1a2e"/><ellipse cx="50" cy="66" rx="10" ry="14" fill="#1a1a2e"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="#bfe3d0"/><path d="M30 45 L46 45 M54 45 L70 45" stroke="#1a1a2e" stroke-width="4" stroke-linecap="round"/><path d="M36 65 Q50 70 64 65" stroke="#1a1a2e" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="#ffc9de"/><circle cx="38" cy="46" r="4" fill="#1a1a2e"/><circle cx="62" cy="46" r="4" fill="#1a1a2e"/><ellipse cx="28" cy="58" rx="8" ry="5" fill="#ff7b9c"/><ellipse cx="72" cy="58" rx="8" ry="5" fill="#ff7b9c"/><path d="M40 68 Q50 74 60 68" stroke="#1a1a2e" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="#ffb37a"/><path d="M28 40 L46 36 M54 36 L72 40" stroke="#7a3d10" stroke-width="5" stroke-linecap="round"/><rect x="30" y="46" width="16" height="4" fill="#1a1a2e"/><rect x="54" y="46" width="16" height="4" fill="#1a1a2e"/><path d="M34 68 L66 68" stroke="#1a1a2e" stroke-width="5" stroke-linecap="round"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="#d8c2ff"/><path d="M38 44 L34 36 L42 40 L38 32 L46 38" stroke="#1a1a2e" stroke-width="3" fill="none" stroke-linejoin="round"/><path d="M62 44 L66 36 L58 40 L62 32 L54 38" stroke="#1a1a2e" stroke-width="3" fill="none" stroke-linejoin="round"/><circle cx="50" cy="66" r="6" fill="#1a1a2e"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="#a8d8ff"/><path d="M36 42 Q40 50 36 58" stroke="#1a1a2e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M64 42 Q68 50 64 58" stroke="#1a1a2e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M30 40 L42 44 M70 40 L58 44" stroke="#1a1a2e" stroke-width="3" stroke-linecap="round"/><path d="M40 72 Q50 65 60 72" stroke="#1a1a2e" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="#fff2a8"/><path d="M36 42 L36 46 M64 42 L64 46" stroke="#1a1a2e" stroke-width="4" stroke-linecap="round"/><path d="M44 65 Q50 72 56 65" stroke="#1a1a2e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M58 30 L72 22 M62 36 L78 32" stroke="#f5c518" stroke-width="3" stroke-linecap="round"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="#ffe0e0"/><path d="M40 46 L36 56 L44 56 Z" fill="#1a1a2e"/><path d="M60 46 L56 56 L64 56 Z" fill="#1a1a2e"/><path d="M38 70 Q50 76 62 70" stroke="#1a1a2e" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="#c2e8ff"/><path d="M30 48 Q38 40 46 48" stroke="#1a1a2e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M54 48 Q62 40 70 48" stroke="#1a1a2e" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="76" cy="62" r="5" fill="#a8d8ff"/><ellipse cx="50" cy="66" rx="6" ry="3" fill="#1a1a2e"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="#ff9f43"/><path d="M30 38 L48 44 M70 38 L52 44" stroke="#7a3d10" stroke-width="5" stroke-linecap="round"/><path d="M34 56 L46 50 L46 62 Z" fill="#1a1a2e"/><path d="M66 56 L54 50 L54 62 Z" fill="#1a1a2e"/><path d="M38 72 L62 72" stroke="#1a1a2e" stroke-width="5" stroke-linecap="round"/></svg>`
+                ],
+                impact: [
+                    // bold comic-panel action icons: burst, shield, fist, lightning-fist, star-pow, mask, gauntlet, cape, badge, target, blast, comet
+                    `<svg viewBox="0 0 100 100"><path d="M50 5 L58 35 L88 25 L65 48 L92 58 L60 60 L70 90 L50 65 L30 90 L40 60 L8 58 L35 48 L12 25 L42 35 Z" fill="#ff5e5e"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><path d="M50 8 L82 20 L82 48 C82 70 68 85 50 92 C32 85 18 70 18 48 L18 20 Z" fill="#5d9cec"/><path d="M50 8 L50 92" stroke="#2c5fa3" stroke-width="3"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><rect x="32" y="38" width="36" height="32" rx="6" fill="#f5c518"/><rect x="38" y="20" width="8" height="22" rx="3" fill="#f5c518"/><rect x="54" y="20" width="8" height="22" rx="3" fill="#f5c518"/><rect x="46" y="14" width="8" height="26" rx="3" fill="#f5c518"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><path d="M58 10 L34 50 L48 50 L40 92 L72 45 L56 45 Z" fill="#ffd166"/><rect x="20" y="55" width="34" height="26" rx="6" fill="#f5c518" opacity="0.9"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><path d="M50 8 L61 38 L93 38 L67 57 L77 88 L50 69 L23 88 L33 57 L7 38 L39 38 Z" fill="#ff9f43"/><text x="50" y="58" font-family="Arial Black" font-size="18" fill="#1a1a2e" text-anchor="middle" font-weight="900">POW</text></svg>`,
+                    `<svg viewBox="0 0 100 100"><path d="M20 38 Q20 25 35 22 Q50 30 65 22 Q80 25 80 38 Q80 55 50 65 Q20 55 20 38Z" fill="#1a1a2e"/><circle cx="36" cy="38" r="8" fill="#5d9cec"/><circle cx="64" cy="38" r="8" fill="#5d9cec"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><rect x="28" y="35" width="44" height="40" rx="8" fill="#e94560"/><rect x="34" y="20" width="32" height="20" rx="6" fill="#e94560"/><circle cx="40" cy="55" r="4" fill="#1a1a2e"/><circle cx="50" cy="55" r="4" fill="#1a1a2e"/><circle cx="60" cy="55" r="4" fill="#1a1a2e"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><path d="M50 10 L78 25 L70 80 L50 92 L30 80 L22 25 Z" fill="#5d9cec"/><path d="M50 10 L50 92" stroke="#2c5fa3" stroke-width="3"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="#f5c518"/><circle cx="50" cy="50" r="26" fill="#1a1a2e"/><circle cx="50" cy="50" r="14" fill="#f5c518"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="36" fill="none" stroke="#ff5e5e" stroke-width="6"/><circle cx="50" cy="50" r="22" fill="none" stroke="#ff5e5e" stroke-width="6"/><circle cx="50" cy="50" r="8" fill="#ff5e5e"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><path d="M50 50 L20 20 M50 50 L80 20 M50 50 L20 80 M50 50 L80 80 M50 50 L10 50 M50 50 L90 50 M50 50 L50 10 M50 50 L50 90" stroke="#ff9f43" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="50" r="12" fill="#ff5e5e"/></svg>`,
+                    `<svg viewBox="0 0 100 100"><path d="M20 70 Q35 20 70 15 Q90 25 80 45 Q70 35 55 40 Q65 50 60 65 Q50 55 40 60 Q45 70 35 78 Q28 72 20 70Z" fill="#5d9cec"/></svg>`
+                ]
+            };
+
+            const THEME_LABELS = {
+                elements: "Elements",
+                moods: "Moods",
+                impact: "Impact"
+            };
+            const THEME_DOT_COLORS = {
+                elements: "var(--theme-a)",
+                moods: "var(--theme-b)",
+                impact: "var(--theme-c)"
+            };
+
+            /* ============================================
+               State
+               ============================================ */
+            let currentTheme = "elements";
+            let boardSize = 16; // total cards
+            let cards = [];      // {id, iconIdx, matched}
+            let flipped = [];    // indices currently face-up (max 2)
+            let moves = 0;
+            let matches = 0;
+            let lockBoard = false;
+            let timerId = null;
+            let seconds = 0;
+            let started = false;
+
+            const bestScores = {
+                elements: { 12: null, 16: null, 24: null },
+                moods: { 12: null, 16: null, 24: null },
+                impact: { 12: null, 16: null, 24: null }
+            };
+
+            /* ============================================
+               DOM refs
+               ============================================ */
+            const boardEl = document.getElementById("board");
+            const movesVal = document.getElementById("movesVal");
+            const matchesVal = document.getElementById("matchesVal");
+            const timeVal = document.getElementById("timeVal");
+            const themeTabs = document.querySelectorAll(".theme-tab");
+            const sizeBtns = document.querySelectorAll(".size-btn");
+            const newGameBtn = document.getElementById("newGameBtn");
+            const scoresGrid = document.getElementById("scoresGrid");
+            const winOverlay = document.getElementById("winOverlay");
+            const winTitle = document.getElementById("winTitle");
+            const winStats = document.getElementById("winStats");
+            const winPlayAgain = document.getElementById("winPlayAgain");
+            const winClose = document.getElementById("winClose");
+
+            /* ============================================
+               Helpers
+               ============================================ */
+            function formatTime(s) {
+                const m = Math.floor(s / 60);
+                const r = s % 60;
+                return `${m}:${r.toString().padStart(2, "0")}`;
+            }
+
+            function bump(el) {
+                el.classList.remove("bump");
+                void el.offsetWidth;
+                el.classList.add("bump");
+            }
+
+            function shuffle(arr) {
+                const a = arr.slice();
+                for (let i = a.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [a[i], a[j]] = [a[j], a[i]];
+                }
+                return a;
+            }
+
+            /* ============================================
+               Best scores panel
+               ============================================ */
+            function renderScores(highlightKey) {
+                scoresGrid.innerHTML = "";
+                Object.keys(THEME_LABELS).forEach((theme) => {
+                    [12, 16, 24].forEach((size) => {
+                        const best = bestScores[theme][size];
+                        const row = document.createElement("div");
+                        row.className = "score-row";
+                        const key = `${theme}-${size}`;
+                        if (key === highlightKey) row.classList.add("beat-best");
+                        const gridLabel = size === 12 ? "3×4" : size === 16 ? "4×4" : "4×6";
+                        row.innerHTML = `
+          <span class="theme-name"><span class="dot" style="background:${THEME_DOT_COLORS[theme]}"></span>${THEME_LABELS[theme]} · ${gridLabel}</span>
+          <span class="score-value ${best ? "" : "empty"}">${best ? `${best.moves} moves · ${formatTime(best.time)}` : "—"}</span>
+        `;
+                        scoresGrid.appendChild(row);
+                    });
+                });
+            }
+
+            /* ============================================
+               Timer
+               ============================================ */
+            function startTimer() {
+                stopTimer();
+                seconds = 0;
+                timeVal.textContent = formatTime(seconds);
+                timerId = setInterval(() => {
+                    seconds += 1;
+                    timeVal.textContent = formatTime(seconds);
+                }, 1000);
+            }
+            function stopTimer() {
+                if (timerId) clearInterval(timerId);
+                timerId = null;
+            }
+
+            /* ============================================
+               Build board
+               ============================================ */
+            function buildBoard() {
+                stopTimer();
+                started = false;
+                seconds = 0;
+                moves = 0;
+                matches = 0;
+                flipped = [];
+                lockBoard = false;
+                movesVal.textContent = "0";
+                timeVal.textContent = "0:00";
+                matchesVal.textContent = `0/${boardSize / 2}`;
+
+                const pairCount = boardSize / 2;
+                const iconSet = ICONS[currentTheme].slice(0, pairCount);
+                let deck = [];
+                iconSet.forEach((svg, idx) => {
+                    deck.push({ iconIdx: idx, svg });
+                    deck.push({ iconIdx: idx, svg });
+                });
+                deck = shuffle(deck);
+
+                cards = deck.map((d, i) => ({ id: i, iconIdx: d.iconIdx, svg: d.svg, matched: false }));
+
+                boardEl.dataset.size = boardSize;
+                boardEl.innerHTML = "";
+                cards.forEach((card, i) => {
+                    const cardEl = document.createElement("div");
+                    cardEl.className = "card";
+                    cardEl.dataset.index = i;
+                    cardEl.setAttribute("tabindex", "0");
+                    cardEl.setAttribute("role", "button");
+                    cardEl.setAttribute("aria-label", "Memory card, face down");
+                    cardEl.innerHTML = `
+        <div class="card-inner">
+          <div class="card-face card-back"></div>
+          <div class="card-face card-front">${card.svg}</div>
+        </div>
+      `;
+                    cardEl.addEventListener("click", () => handleFlip(i));
+                    cardEl.addEventListener("keydown", (e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            handleFlip(i);
+                        }
+                    });
+                    boardEl.appendChild(cardEl);
+                });
+            }
+
+            /* ============================================
+               Flip logic
+               ============================================ */
+            function handleFlip(index) {
+                if (lockBoard) return;
+                const cardEl = boardEl.children[index];
+                const card = cards[index];
+                if (card.matched || cardEl.classList.contains("flipped")) return;
+                if (flipped.length === 2) return;
+
+                if (!started) {
+                    started = true;
+                    startTimer();
+                }
+
+                cardEl.classList.add("flipped");
+                flipped.push(index);
+
+                if (flipped.length === 2) {
+                    moves += 1;
+                    movesVal.textContent = moves;
+                    bump(movesVal);
+                    lockBoard = true;
+
+                    const [i1, i2] = flipped;
+                    const c1 = cards[i1];
+                    const c2 = cards[i2];
+
+                    if (c1.iconIdx === c2.iconIdx) {
+                        setTimeout(() => {
+                            c1.matched = true;
+                            c2.matched = true;
+                            boardEl.children[i1].classList.add("matched");
+                            boardEl.children[i2].classList.add("matched");
+                            matches += 1;
+                            matchesVal.textContent = `${matches}/${boardSize / 2}`;
+                            bump(matchesVal);
+                            flipped = [];
+                            lockBoard = false;
+                            if (matches === boardSize / 2) {
+                                onWin();
+                            }
+                        }, 350);
+                    } else {
+                        const el1 = boardEl.children[i1];
+                        const el2 = boardEl.children[i2];
+                        el1.classList.add("shake");
+                        el2.classList.add("shake");
+                        setTimeout(() => {
+                            el1.classList.remove("flipped", "shake");
+                            el2.classList.remove("flipped", "shake");
+                            flipped = [];
+                            lockBoard = false;
+                        }, 750);
+                    }
+                }
+            }
+
+            /* ============================================
+               Win handling
+               ============================================ */
+            function onWin() {
+                stopTimer();
+                const key = `${currentTheme}-${boardSize}`;
+                const prevBest = bestScores[currentTheme][boardSize];
+                let isNewBest = false;
+                if (!prevBest || moves < prevBest.moves || (moves === prevBest.moves && seconds < prevBest.time)) {
+                    bestScores[currentTheme][boardSize] = { moves, time: seconds };
+                    isNewBest = true;
+                }
+                renderScores(isNewBest ? key : null);
+
+                winTitle.textContent = isNewBest ? "New Best Score!" : "All Matched!";
+                winStats.innerHTML = `You cleared the <strong>${THEME_LABELS[currentTheme]}</strong> board in <strong>${moves}</strong> moves and <strong>${formatTime(seconds)}</strong>.`;
+                winOverlay.classList.add("show");
+            }
+
+            function closeWin() {
+                winOverlay.classList.remove("show");
+            }
+
+            /* ============================================
+               Event wiring
+               ============================================ */
+            themeTabs.forEach((tab) => {
+                tab.addEventListener("click", () => {
+                    themeTabs.forEach((t) => t.classList.remove("active"));
+                    tab.classList.add("active");
+                    currentTheme = tab.dataset.theme;
+                    buildBoard();
+                });
+            });
+
+            sizeBtns.forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    sizeBtns.forEach((b) => b.classList.remove("active"));
+                    btn.classList.add("active");
+                    boardSize = Number(btn.dataset.size);
+                    buildBoard();
+                });
+            });
+
+            newGameBtn.addEventListener("click", buildBoard);
+            winPlayAgain.addEventListener("click", () => {
+                closeWin();
+                buildBoard();
+            });
+            winClose.addEventListener("click", closeWin);
+            winOverlay.addEventListener("click", (e) => {
+                if (e.target === winOverlay) closeWin();
+            });
+
+            /* ============================================
+               Init
+               ============================================ */
+            renderScores();
+            buildBoard();
+        })();
+    </script>
+</body>
+
+</html>

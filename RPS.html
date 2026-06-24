@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RPS DUEL</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
+        rel="stylesheet">
+
+    <style>
+        :root {
+            --rps-bg: #0D0D12;
+            --rps-bg2: #13131A;
+            --rps-bg3: #1A1A24;
+            --rps-bg4: #21212E;
+            --rps-line: rgba(255, 255, 255, .07);
+            --rps-line2: rgba(255, 255, 255, .13);
+            --rps-ink: #F0EBF8;
+            --rps-ink2: #9892A8;
+            --rps-ink3: #5C5870;
+            --rps-rock: #E8A87C;
+            --rps-paper: #7EC8E3;
+            --rps-scissors: #C07EC8;
+            --rps-win: #5EE8A0;
+            --rps-lose: #E85E6C;
+            --rps-tie: #E8D85E;
+            --rps-xp: #A87CE8;
+            --rps-streak: #E8A020;
+            --rps-display: 'Bebas Neue', sans-serif;
+            --rps-body: 'Space Grotesk', sans-serif;
+            --rps-mono: 'JetBrains Mono', monospace;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: var(--rps-bg);
+            color: var(--rps-ink);
+            font-family: var(--rps-body);
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        #particles {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0;
+            animation: drift linear infinite;
+        }
+
+        @keyframes drift {
+            0%   { transform: translateY(100vh) scale(0); opacity: 0; }
+            10%  { opacity: 1; }
+            90%  { opacity: .6; }
+            100% { transform: translateY(-20px) scale(1.2); opacity: 0; }
+        }
+
+        #flash {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0;
+            transition: opacity .4s ease;
+            background: radial-gradient(circle at 50% 40%, var(--fc, transparent) 0%, transparent 65%);
+        }
+
+        #flash.show { opacity: .45; }
+
+        .xp-toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(.7);
+            background: var(--rps-bg3);
+            border: 1px solid rgba(168, 124, 232, .4);
+            border-radius: 16px;
+            padding: 14px 24px;
+            font-family: var(--rps-display);
+            font-size: 30px;
+            color: var(--rps-xp);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 100;
+            transition: all .15s ease;
+            white-space: nowrap;
+        }
+
+        .xp-toast.show {
+            opacity: 1;
+            transform: translate(-50%, -60%) scale(1);
+        }
+
+        .ach-toast {
+            position: fixed;
+            right: 18px;
+            top: 18px;
+            background: var(--rps-bg3);
+            border: 1px solid rgba(168, 124, 232, .5);
+            border-radius: 14px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 200;
+            transform: translateX(120%);
+            transition: transform .35s cubic-bezier(.2, 1.4, .4, 1);
+            max-width: 280px;
+        }
+
+        .ach-toast.show { transform: translateX(0); }
+
+        .ach-icon { font-size: 24px; flex-shrink: 0; }
+
+        .ach-body .ach-title {
+            font-family: var(--rps-mono);
+            font-size: 10px;
+            color: var(--rps-xp);
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+
+        .ach-body .ach-msg { font-size: 13px; font-weight: 600; }
+
+        .levelup {
+            position: fixed;
+            inset: 0;
+            z-index: 300;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, .75);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .3s;
+        }
+
+        .levelup.show { opacity: 1; pointer-events: all; }
+
+        .levelup-card {
+            background: var(--rps-bg2);
+            border: 1px solid rgba(168, 124, 232, .5);
+            border-radius: 24px;
+            padding: 40px 50px;
+            text-align: center;
+            transform: scale(.8);
+            transition: transform .4s cubic-bezier(.2, 1.4, .4, 1);
+        }
+
+        .levelup.show .levelup-card { transform: scale(1); }
+        .levelup-emoji { font-size: 56px; margin-bottom: 14px; }
+
+        .levelup-title {
+            font-family: var(--rps-display);
+            font-size: 44px;
+            color: var(--rps-xp);
+            letter-spacing: .06em;
+            margin-bottom: 6px;
+        }
+
+        .levelup-sub { color: var(--rps-ink2); font-size: 14px; margin-bottom: 24px; }
+
+        .levelup-ok {
+            background: var(--rps-xp);
+            color: #000;
+            border: none;
+            padding: 12px 32px;
+            border-radius: 10px;
+            font-family: var(--rps-mono);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            letter-spacing: .06em;
+        }
+
+        /* ── SHELL ── */
+        .shell {
+            max-width: 820px;
+            margin: 0 auto;
+            padding: 24px 16px 60px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .game-title {
+            font-family: var(--rps-display);
+            font-size: 34px;
+            letter-spacing: .06em;
+            line-height: 1;
+            background: linear-gradient(135deg, #fff 0%, var(--rps-xp) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .player-card {
+            background: var(--rps-bg2);
+            border: 1px solid var(--rps-line);
+            border-radius: 16px;
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: var(--rps-bg3);
+            border: 2px solid var(--rps-xp);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .avatar-badge {
+            position: absolute;
+            bottom: -6px;
+            right: -6px;
+            background: var(--rps-xp);
+            color: #000;
+            font-family: var(--rps-mono);
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 5px;
+            border-radius: 5px;
+        }
+
+        .player-info { flex: 1; min-width: 0; }
+        .player-name { font-weight: 700; font-size: 15px; letter-spacing: .02em; }
+
+        .xp-row { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+
+        .xp-bar-bg {
+            flex: 1;
+            height: 6px;
+            background: var(--rps-bg4);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .xp-bar-fg {
+            height: 100%;
+            background: linear-gradient(90deg, var(--rps-xp), #d4a0ff);
+            border-radius: 3px;
+            transition: width .5s cubic-bezier(.4, 1.4, .5, 1);
+        }
+
+        .xp-txt { font-family: var(--rps-mono); font-size: 10px; color: var(--rps-xp); white-space: nowrap; }
+
+        .streak-pill {
+            background: var(--rps-bg3);
+            border: 1px solid rgba(232, 160, 32, .3);
+            border-radius: 8px;
+            padding: 5px 10px;
+            font-family: var(--rps-mono);
+            font-size: 11px;
+            color: var(--rps-streak);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+
+        .streak-pill .fire { font-size: 14px; }
+
+        .hud { display: flex; gap: 10px; margin-bottom: 18px; }
+
+        .hud-cell {
+            flex: 1;
+            background: var(--rps-bg2);
+            border: 1px solid var(--rps-line);
+            border-radius: 12px;
+            padding: 12px 8px;
+            text-align: center;
+        }
+
+        .hud-num {
+            font-family: var(--rps-display);
+            font-size: 28px;
+            line-height: 1;
+            transition: transform .15s ease;
+        }
+
+        .hud-num.pop { transform: scale(1.4); }
+
+        .hud-lbl {
+            font-family: var(--rps-mono);
+            font-size: 10px;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: var(--rps-ink3);
+            margin-top: 2px;
+        }
+
+        .hud-cell.wins .hud-num  { color: var(--rps-win); }
+        .hud-cell.ties .hud-num  { color: var(--rps-tie); }
+        .hud-cell.losses .hud-num{ color: var(--rps-lose); }
+
+        .toolbar {
+            background: var(--rps-bg2);
+            border: 1px solid var(--rps-line);
+            border-radius: 14px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar-group { display: flex; align-items: center; gap: 8px; }
+
+        .toolbar-label {
+            font-family: var(--rps-mono);
+            font-size: 10px;
+            color: var(--rps-ink3);
+            text-transform: uppercase;
+            letter-spacing: .06em;
+        }
+
+        .seg {
+            display: flex;
+            background: var(--rps-bg3);
+            border-radius: 8px;
+            padding: 3px;
+            gap: 2px;
+        }
+
+        .seg-btn {
+            font-family: var(--rps-mono);
+            font-size: 10px;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+            border: none;
+            background: transparent;
+            color: var(--rps-ink3);
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: .18s ease;
+        }
+
+        .seg-btn:hover { color: var(--rps-ink2); }
+
+        .seg-btn.active {
+            background: var(--rps-bg);
+            color: var(--rps-ink);
+            box-shadow: 0 0 0 1px var(--rps-line2);
+        }
+
+        .icon-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            border: 1px solid var(--rps-line);
+            background: var(--rps-bg3);
+            color: var(--rps-ink2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: .18s ease;
+            flex-shrink: 0;
+        }
+
+        .icon-btn:hover { color: var(--rps-ink); border-color: var(--rps-line2); }
+        .icon-btn svg { width: 16px; height: 16px; }
+
+        .powerups-row { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+
+        .pu-btn {
+            background: var(--rps-bg2);
+            border: 1px solid var(--rps-line);
+            border-radius: 12px;
+            padding: 9px 13px;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            cursor: pointer;
+            transition: .18s ease;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--rps-ink2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pu-btn:hover:not([disabled]) { border-color: var(--rps-line2); color: var(--rps-ink); transform: translateY(-2px); }
+        .pu-btn[disabled] { opacity: .38; cursor: default; }
+        .pu-btn .pu-icon { font-size: 18px; }
+        .pu-btn .pu-name { font-size: 11px; font-family: var(--rps-mono); letter-spacing: .04em; }
+        .pu-btn .pu-cost { font-family: var(--rps-mono); font-size: 10px; color: var(--rps-xp); margin-left: auto; }
+        .pu-btn.peek     { border-color: rgba(126, 200, 227, .3); }
+        .pu-btn.double   { border-color: rgba(94, 232, 160, .3); }
+        .pu-btn.undo     { border-color: rgba(232, 88, 108, .3); }
+
+        .arena {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .pod { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+
+        .pod-label {
+            font-family: var(--rps-mono);
+            font-size: 11px;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--rps-ink3);
+        }
+
+        .pick-wrap {
+            width: 130px;
+            height: 130px;
+            border-radius: 24px;
+            background: var(--rps-bg2);
+            border: 1.5px solid var(--rps-line);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            transition: border-color .3s, box-shadow .3s;
+        }
+
+        .pick-wrap.armed {
+            border-color: var(--ac, var(--rps-line));
+            box-shadow: 0 0 0 4px var(--ag, transparent);
+        }
+
+        .pick-wrap svg { width: 56px; height: 56px; transition: transform .2s ease; }
+
+        .pick-wrap .dots { position: absolute; display: flex; gap: 6px; opacity: 0; transition: opacity .2s; }
+        .pick-wrap.thinking .dots { opacity: 1; }
+        .pick-wrap.thinking svg { opacity: 0; }
+
+        .dots span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--rps-ink3);
+            animation: bob 1s ease-in-out infinite;
+        }
+
+        .dots span:nth-child(2) { animation-delay: .15s; }
+        .dots span:nth-child(3) { animation-delay: .3s; }
+
+        @keyframes bob {
+            0%, 80%, 100% { transform: translateY(0); opacity: .5; }
+            40%            { transform: translateY(-7px); opacity: 1; }
+        }
+
+        .pick-wrap.pop svg { animation: popspin .4s cubic-bezier(.2, 1.4, .4, 1); }
+
+        @keyframes popspin {
+            0%   { transform: scale(.3) rotate(-20deg); opacity: 0; }
+            60%  { transform: scale(1.2) rotate(5deg); }
+            100% { transform: scale(1) rotate(0); }
+        }
+
+        .vs-core { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 4px; }
+
+        .ring-wrap { position: relative; width: 60px; height: 60px; }
+        .ring-wrap svg { width: 60px; height: 60px; transform: rotate(-90deg); }
+        .ring-bg  { stroke: var(--rps-line); fill: none; stroke-width: 3; }
+        .ring-fg  { stroke: var(--rps-ink2); fill: none; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 157; stroke-dashoffset: 157; transition: stroke-dashoffset .12s linear; }
+
+        .vs-label {
+            font-family: var(--rps-display);
+            font-size: 15px;
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            letter-spacing: .04em;
+        }
+
+        .vs-sub { font-family: var(--rps-mono); font-size: 9px; color: var(--rps-ink3); text-align: center; max-width: 70px; }
+
+        .result-banner {
+            text-align: center;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 18px;
+            padding: 12px 16px;
+            background: var(--rps-bg2);
+            border: 1px solid var(--rps-line);
+            border-radius: 14px;
+            font-size: 14px;
+            color: var(--rps-ink2);
+            transition: border-color .3s;
+        }
+
+        .result-banner b { color: var(--rps-ink); font-weight: 700; }
+        .result-banner.win  { border-color: rgba(94, 232, 160, .35); }
+        .result-banner.lose { border-color: rgba(232, 94, 108, .35); }
+        .result-banner.tie  { border-color: rgba(232, 216, 94, .35); }
+        .result-banner.win  .outcome { color: var(--rps-win); }
+        .result-banner.lose .outcome { color: var(--rps-lose); }
+        .result-banner.tie  .outcome { color: var(--rps-tie); }
+
+        .dock { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+
+        .choice-btn {
+            background: var(--rps-bg2);
+            border: 1.5px solid var(--rps-line);
+            border-radius: 20px;
+            padding: 22px 10px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            color: var(--rps-ink);
+            font-family: var(--rps-display);
+            font-size: 20px;
+            letter-spacing: .06em;
+            transition: transform .15s ease, border-color .2s, box-shadow .2s, opacity .2s;
+            position: relative;
+        }
+
+        .choice-btn svg { width: 40px; height: 40px; transition: transform .2s ease; }
+        .choice-btn:hover:not([disabled]) { transform: translateY(-5px); }
+        .choice-btn:active:not([disabled]) { transform: translateY(-1px) scale(.97); }
+
+        .choice-btn.rock:hover:not([disabled])     { border-color: var(--rps-rock);     box-shadow: 0 8px 24px -10px rgba(232,168,124,.5); }
+        .choice-btn.paper:hover:not([disabled])    { border-color: var(--rps-paper);    box-shadow: 0 8px 24px -10px rgba(126,200,227,.5); }
+        .choice-btn.scissors:hover:not([disabled]) { border-color: var(--rps-scissors); box-shadow: 0 8px 24px -10px rgba(192,126,200,.5); }
+
+        .choice-btn.rock     svg { color: var(--rps-rock); }
+        .choice-btn.paper    svg { color: var(--rps-paper); }
+        .choice-btn.scissors svg { color: var(--rps-scissors); }
+
+        .choice-btn[disabled] { opacity: .32; cursor: default; transform: none !important; }
+        .choice-btn.chosen { opacity: 1; }
+        .choice-btn.chosen.rock     { border-color: var(--rps-rock);     box-shadow: 0 0 0 3px rgba(232,168,124,.3); }
+        .choice-btn.chosen.paper    { border-color: var(--rps-paper);    box-shadow: 0 0 0 3px rgba(126,200,227,.3); }
+        .choice-btn.chosen.scissors { border-color: var(--rps-scissors); box-shadow: 0 0 0 3px rgba(192,126,200,.3); }
+
+        .choice-btn .hint {
+            position: absolute;
+            bottom: 7px;
+            right: 10px;
+            font-family: var(--rps-mono);
+            font-size: 9px;
+            color: var(--rps-ink3);
+            letter-spacing: .05em;
+        }
+
+        .peek-highlight {
+            border-color: var(--rps-paper) !important;
+            box-shadow: 0 0 0 3px rgba(126, 200, 227, .4) !important;
+            animation: peekpulse 1s ease-in-out 2;
+        }
+
+        @keyframes peekpulse {
+            0%, 100% { opacity: 1; }
+            50%       { opacity: .5; }
+        }
+
+        .history-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+
+        .h-label {
+            font-family: var(--rps-mono);
+            font-size: 10px;
+            color: var(--rps-ink3);
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            margin-right: 4px;
+        }
+
+        .hdot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--rps-bg3);
+            border: 1px solid var(--rps-line);
+        }
+
+        .hdot.win  { background: var(--rps-win); }
+        .hdot.lose { background: var(--rps-lose); }
+        .hdot.tie  { background: var(--rps-tie); }
+
+        .combo-banner {
+            text-align: center;
+            font-family: var(--rps-display);
+            font-size: 26px;
+            color: var(--rps-streak);
+            letter-spacing: .06em;
+            min-height: 36px;
+            margin-bottom: 12px;
+            transition: opacity .3s;
+        }
+
+        .combo-banner.hidden { opacity: 0; }
+
+        .bottom-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .reset-btn {
+            background: transparent;
+            border: 1px solid var(--rps-line);
+            color: var(--rps-ink3);
+            font-family: var(--rps-mono);
+            font-size: 11px;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+            padding: 9px 16px;
+            border-radius: 9px;
+            cursor: pointer;
+            transition: .18s ease;
+        }
+
+        .reset-btn:hover { color: var(--rps-ink2); border-color: var(--rps-line2); }
+
+        .round-info { font-family: var(--rps-mono); font-size: 12px; color: var(--rps-ink3); }
+        .round-info b { color: var(--rps-ink2); }
+
+        @media(max-width:560px) {
+            .arena { grid-template-columns: 1fr; gap: 8px; }
+            .vs-core { order: -1; }
+            .pick-wrap { width: 100px; height: 100px; }
+            .hud { gap: 6px; }
+            .powerups-row { flex-direction: column; }
+        }
+
+        @media(prefers-reduced-motion:reduce) {
+            * { transition: none !important; animation: none !important; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="particles"></div>
+    <div id="flash"></div>
+    <div class="xp-toast" id="xpToast">+0 XP</div>
+
+    <div class="ach-toast" id="achToast">
+        <div class="ach-icon" id="achIcon">🏆</div>
+        <div class="ach-body">
+            <div class="ach-title">Achievement Unlocked</div>
+            <div class="ach-msg" id="achMsg">First Win!</div>
+        </div>
+    </div>
+
+    <div class="levelup" id="levelupOverlay">
+        <div class="levelup-card">
+            <div class="levelup-emoji">🎉</div>
+            <div class="levelup-title">LEVEL UP!</div>
+            <div class="levelup-sub" id="levelupSub">You reached Level 2</div>
+            <button class="levelup-ok" id="levelupOk">KEEP PLAYING</button>
+        </div>
+    </div>
+
+    <div class="shell">
+
+        <div class="topbar">
+            <div class="game-title">RPS DUEL</div>
+            <div style="font-family:var(--rps-mono);font-size:11px;color:var(--rps-ink3)">vs AI · <span
+                    id="diffLabel" style="color:var(--rps-ink2)">Easy</span></div>
+        </div>
+
+        <div class="player-card">
+            <div class="avatar" id="avatarEl">😤<div class="avatar-badge" id="levelBadge">LV1</div></div>
+            <div class="player-info">
+                <div class="player-name">YOU</div>
+                <div class="xp-row">
+                    <div class="xp-bar-bg">
+                        <div class="xp-bar-fg" id="xpBar" style="width:0%"></div>
+                    </div>
+                    <div class="xp-txt" id="xpTxt">0 / 100 XP</div>
+                </div>
+            </div>
+            <div class="streak-pill"><span class="fire">🔥</span><span id="streakCount">0</span> streak</div>
+        </div>
+
+        <div class="hud">
+            <div class="hud-cell wins">
+                <div class="hud-num" id="winNum">0</div>
+                <div class="hud-lbl">Wins</div>
+            </div>
+            <div class="hud-cell ties">
+                <div class="hud-num" id="tieNum">0</div>
+                <div class="hud-lbl">Ties</div>
+            </div>
+            <div class="hud-cell losses">
+                <div class="hud-num" id="loseNum">0</div>
+                <div class="hud-lbl">Losses</div>
+            </div>
+            <div class="hud-cell" style="border-color:rgba(168,124,232,.3)">
+                <div class="hud-num" id="xpNumDisplay" style="color:var(--rps-xp)">0</div>
+                <div class="hud-lbl">Total XP</div>
+            </div>
+        </div>
+
+        <div class="toolbar">
+            <div class="toolbar-group">
+                <span class="toolbar-label">Mode</span>
+                <div class="seg" role="radiogroup">
+                    <button class="seg-btn active" data-diff="easy">Easy</button>
+                    <button class="seg-btn" data-diff="normal">Normal</button>
+                    <button class="seg-btn" data-diff="hard">Hard</button>
+                </div>
+            </div>
+            <div class="toolbar-group" style="gap:8px">
+                <button class="icon-btn" id="muteBtn" title="Toggle sound">
+                    <svg id="soundIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 9v6h4l5 5V4L8 9H4z" />
+                        <path d="M16 8a5 5 0 010 8" />
+                        <path d="M18.5 5.5a8.5 8.5 0 010 13" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="powerups-row" id="puRow">
+            <button class="pu-btn peek" id="puPeek" title="Peek: See what AI will NOT play next round">
+                <span class="pu-icon">👁️</span>
+                <div>
+                    <div class="pu-name">PEEK</div>
+                    <div style="font-size:10px;color:var(--rps-ink3)">See AI's excluded pick</div>
+                </div>
+                <span class="pu-cost">30 XP</span>
+            </button>
+            <button class="pu-btn double" id="puDouble" title="Double XP for next round">
+                <span class="pu-icon">⚡</span>
+                <div>
+                    <div class="pu-name">DOUBLE XP</div>
+                    <div style="font-size:10px;color:var(--rps-ink3)">2× XP next round</div>
+                </div>
+                <span class="pu-cost">40 XP</span>
+            </button>
+            <button class="pu-btn undo" id="puUndo" title="Undo last loss">
+                <span class="pu-icon">↩️</span>
+                <div>
+                    <div class="pu-name">UNDO LOSS</div>
+                    <div style="font-size:10px;color:var(--rps-ink3)">Reverse last defeat</div>
+                </div>
+                <span class="pu-cost">60 XP</span>
+            </button>
+        </div>
+
+        <div class="combo-banner hidden" id="comboBanner"></div>
+
+        <div class="arena">
+            <div class="pod">
+                <div class="pod-label">You</div>
+                <div class="pick-wrap" id="youPick">
+                    <svg id="youSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+                        stroke-linecap="round" stroke-linejoin="round" style="color:var(--rps-ink3)">
+                        <circle cx="12" cy="12" r="9" />
+                    </svg>
+                </div>
+            </div>
+            <div class="vs-core">
+                <div class="ring-wrap">
+                    <svg viewBox="0 0 60 60">
+                        <circle class="ring-bg" cx="30" cy="30" r="25" />
+                        <circle class="ring-fg" id="ringFg" cx="30" cy="30" r="25" />
+                    </svg>
+                    <span class="vs-label">VS</span>
+                </div>
+                <div class="vs-sub" id="vsSub">Choose your weapon</div>
+            </div>
+            <div class="pod">
+                <div class="pod-label">AI</div>
+                <div class="pick-wrap" id="aiPick">
+                    <svg id="aiSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+                        stroke-linecap="round" stroke-linejoin="round" style="color:var(--rps-ink3)">
+                        <circle cx="12" cy="12" r="9" />
+                    </svg>
+                    <div class="dots"><span></span><span></span><span></span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="result-banner" id="resultBanner">
+            <span>Pick Rock, Paper, or Scissors to start the duel.</span>
+        </div>
+
+        <div class="dock">
+            <button class="choice-btn rock" data-c="rock">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <path d="M5 13.5l1.6-5 3.8-2 4.6.8 3 3.4-.7 5-3.6 2.8-5.4-.6z" />
+                    <path d="M9 9.2l1.3 2.4M13.4 8l.6 2.8" />
+                </svg>
+                ROCK<span class="hint">Q</span>
+            </button>
+            <button class="choice-btn paper" data-c="paper">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <path d="M6.5 3h8l4 4v13a1 1 0 01-1 1h-11a1 1 0 01-1-1V4a1 1 0 011-1z" />
+                    <path d="M14.5 3v4h4" />
+                    <path d="M8.5 12h7M8.5 15h7M8.5 9h4" />
+                </svg>
+                PAPER<span class="hint">W</span>
+            </button>
+            <button class="choice-btn scissors" data-c="scissors">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <circle cx="6.2" cy="6.5" r="2.6" />
+                    <circle cx="6.2" cy="17.5" r="2.6" />
+                    <line x1="19.5" y1="4.5" x2="8.6" y2="15.4" />
+                    <line x1="13.6" y1="13.6" x2="19.5" y2="19.5" />
+                    <line x1="8.6" y1="8.6" x2="11.6" y2="11.6" />
+                </svg>
+                SCISSORS<span class="hint">E</span>
+            </button>
+        </div>
+
+        <div class="history-row" id="histRow"><span class="h-label">History</span></div>
+
+        <div class="bottom-row">
+            <div class="round-info">Round <b id="roundNum">1</b></div>
+            <button class="reset-btn" id="resetBtn">Reset Match</button>
+        </div>
+
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            /* ── PARTICLES ── */
+            const pCanvas = document.getElementById('particles');
+            const COLORS = ['rgba(168,124,232,', 'rgba(94,232,160,', 'rgba(126,200,227,', 'rgba(232,168,124,'];
+            for (let i = 0; i < 18; i++) {
+                const p = document.createElement('div'); p.className = 'particle';
+                const sz = Math.random() * 5 + 3;
+                const col = COLORS[Math.floor(Math.random() * COLORS.length)];
+                p.style.cssText = `width:${sz}px;height:${sz}px;left:${Math.random() * 100}%;background:${col}0.7);animation-duration:${6 + Math.random() * 10}s;animation-delay:${Math.random() * 8}s`;
+                pCanvas.appendChild(p);
+            }
+
+            /* ── SFX ── */
+            const SFX = (() => {
+                let ctx = null, on = true;
+                function C() { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); return ctx; }
+                function T(f, d, t, v, g) { if (!on) return; const c = C(), o = c.createOscillator(), gn = c.createGain(); o.type = t; o.frequency.setValueAtTime(f, c.currentTime); if (g) o.frequency.exponentialRampToValueAtTime(g, c.currentTime + d); gn.gain.setValueAtTime(v, c.currentTime); gn.gain.exponentialRampToValueAtTime(.0001, c.currentTime + d); o.connect(gn); gn.connect(c.destination); o.start(); o.stop(c.currentTime + d + .02); }
+                return {
+                    tick()    { T(660, .05, 'square', .07); },
+                    click()   { T(520, .07, 'square', .09); },
+                    win()     { T(440, .1, 'triangle', .14, 880); setTimeout(() => T(660, .18, 'triangle', .12, 1320), 80); setTimeout(() => T(880, .22, 'triangle', .1, 1760), 180); },
+                    lose()    { T(220, .28, 'sawtooth', .1, 80); },
+                    tie()     { T(440, .12, 'sine', .1); setTimeout(() => T(440, .12, 'sine', .1), 130); },
+                    levelup() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => T(f, .2, 'triangle', .15, f * 1.2), i * 80)); },
+                    powerup() { T(880, .06, 'square', .08); setTimeout(() => T(1100, .1, 'triangle', .1), 60); },
+                    setOn(v)  { on = v; }, isOn() { return on; }
+                };
+            })();
+
+            /* ── ICONS ── */
+            const ICONS = {
+                rock:     '<path d="M5 13.5l1.6-5 3.8-2 4.6.8 3 3.4-.7 5-3.6 2.8-5.4-.6z"/><path d="M9 9.2l1.3 2.4M13.4 8l.6 2.8"/>',
+                paper:    '<path d="M6.5 3h8l4 4v13a1 1 0 01-1 1h-11a1 1 0 01-1-1V4a1 1 0 011-1z"/><path d="M14.5 3v4h4"/><path d="M8.5 12h7M8.5 15h7M8.5 9h4"/>',
+                scissors: '<circle cx="6.2" cy="6.5" r="2.6"/><circle cx="6.2" cy="17.5" r="2.6"/><line x1="19.5" y1="4.5" x2="8.6" y2="15.4"/><line x1="13.6" y1="13.6" x2="19.5" y2="19.5"/><line x1="8.6" y1="8.6" x2="11.6" y2="11.6"/>',
+                unknown:  '<circle cx="12" cy="12" r="9"/>'
+            };
+            const COL   = { rock: '--rps-rock', paper: '--rps-paper', scissors: '--rps-scissors' };
+            const GLOW  = { rock: 'rgba(232,168,124,.4)', paper: 'rgba(126,200,227,.4)', scissors: 'rgba(192,126,200,.4)' };
+            const BEATS = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
+            const VERB  = { rock: 'crushes', paper: 'covers', scissors: 'cuts' };
+            const OPTS  = ['rock', 'paper', 'scissors'];
+            const CAP   = s => s[0].toUpperCase() + s.slice(1);
+
+            const LEVELS = [
+                { lv: 1,  xpNeeded: 100,      emoji: '😤' },
+                { lv: 2,  xpNeeded: 200,      emoji: '💪' },
+                { lv: 3,  xpNeeded: 350,      emoji: '🎯' },
+                { lv: 4,  xpNeeded: 550,      emoji: '⚔️' },
+                { lv: 5,  xpNeeded: 800,      emoji: '🏆' },
+                { lv: 6,  xpNeeded: 1200,     emoji: '🔥' },
+                { lv: 7,  xpNeeded: 1700,     emoji: '⚡' },
+                { lv: 8,  xpNeeded: 2400,     emoji: '💎' },
+                { lv: 9,  xpNeeded: 3200,     emoji: '👑' },
+                { lv: 10, xpNeeded: Infinity, emoji: '🌟' }
+            ];
+
+            const ACHIEVEMENTS = [
+                { id: 'first_win', icon: '🥇', msg: 'First Blood — Win your first round!',      check: s => s.wins === 1 },
+                { id: 'streak3',   icon: '🔥', msg: 'On Fire — 3 round win streak!',            check: s => s.streak === 3 },
+                { id: 'streak5',   icon: '💥', msg: 'Unstoppable — 5 round win streak!',        check: s => s.streak === 5 },
+                { id: 'win10',     icon: '🏆', msg: 'Veteran — 10 total wins',                  check: s => s.wins === 10 },
+                { id: 'level3',    icon: '⚔️', msg: 'Rising Star — Reached Level 3',            check: s => s.level === 3 },
+                { id: 'level5',    icon: '👑', msg: 'Champion — Reached Level 5',               check: s => s.level === 5 },
+                { id: 'comeback',  icon: '↩️', msg: 'Comeback Kid — Used Undo Loss',            check: s => s._usedUndo },
+            ];
+
+            const G = {
+                wins: 0, losses: 0, ties: 0, round: 1,
+                diff: 'easy',
+                history: [], playerHist: [],
+                xp: 0, totalXp: 0, level: 1,
+                streak: 0, maxStreak: 0,
+                busy: false,
+                unlocked: new Set(),
+                doubleNext: false,
+                peekActive: false,
+                lastOutcome: null, lastWinState: null,
+                _usedUndo: false,
+            };
+
+            const $ = id => document.getElementById(id);
+            const youPick = $('youPick'), aiPick = $('aiPick'), youSvg = $('youSvg'), aiSvg = $('aiSvg');
+            const ringFg = $('ringFg'), vsSub = $('vsSub');
+            const resultBanner = $('resultBanner');
+            const flash = $('flash');
+            const choiceBtns = [...document.querySelectorAll('.choice-btn')];
+            const diffBtns   = [...document.querySelectorAll('.seg-btn')];
+            const histRow    = $('histRow');
+            const achToast   = $('achToast'), achIcon = $('achIcon'), achMsg = $('achMsg');
+            const levelupOverlay = $('levelupOverlay'), levelupSub = $('levelupSub');
+            const xpToast    = $('xpToast');
+            const comboBanner = $('comboBanner');
+            const puPeek = $('puPeek'), puDouble = $('puDouble'), puUndo = $('puUndo');
+
+            function rand() { return OPTS[Math.floor(Math.random() * 3)]; }
+
+            function aiChoose() {
+                const d = G.diff;
+                if (d === 'easy') {
+                    if (G.playerHist.length && Math.random() < .35) {
+                        const last = G.playerHist[G.playerHist.length - 1];
+                        const loserTo = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
+                        return loserTo[last];
+                    }
+                    return rand();
+                }
+                if (d === 'normal') {
+                    if (G.playerHist.length && Math.random() < .28) {
+                        const last = G.playerHist[G.playerHist.length - 1];
+                        return Object.keys(BEATS).find(k => BEATS[k] === last);
+                    }
+                    return rand();
+                }
+                if (Math.random() < .18) return rand();
+                if (!G.playerHist.length) return rand();
+                const freq = { rock: 0, paper: 0, scissors: 0 };
+                G.playerHist.forEach((c, i) => { freq[c] += 1 + i * .25; });
+                const predicted = Object.keys(freq).sort((a, b) => freq[b] - freq[a])[0];
+                return Object.keys(BEATS).find(k => BEATS[k] === predicted);
+            }
+
+            function outcome(p, a) { return p === a ? 'tie' : BEATS[p] === a ? 'win' : 'lose'; }
+
+            function addXp(base) {
+                const pts = G.doubleNext ? base * 2 : base;
+                G.doubleNext = false;
+                G.xp += pts; G.totalXp += pts;
+                $('xpNumDisplay').textContent = G.totalXp;
+                showXpToast('+' + pts + ' XP' + (pts > base ? ' ⚡2×' : ''));
+                updateLevelBar();
+                checkLevelUp();
+            }
+
+            function showXpToast(txt) {
+                xpToast.textContent = txt;
+                xpToast.classList.add('show');
+                setTimeout(() => xpToast.classList.remove('show'), 900);
+            }
+
+            function updateLevelBar() {
+                const lDef = LEVELS[G.level - 1] || LEVELS[LEVELS.length - 1];
+                const prev = G.level > 1 ? LEVELS[G.level - 2].xpNeeded : 0;
+                const span = lDef.xpNeeded - prev;
+                const in_level = G.totalXp - prev;
+                const pct = Math.min(100, Math.round(in_level / span * 100));
+                $('xpBar').style.width = pct + '%';
+                $('xpTxt').textContent = in_level + ' / ' + span + ' XP';
+                $('avatarEl').querySelector('.avatar-badge').textContent = 'LV' + G.level;
+            }
+
+            function checkLevelUp() {
+                const lDef = LEVELS[G.level - 1];
+                if (lDef && G.totalXp >= lDef.xpNeeded && G.level < 10) {
+                    G.level++;
+                    const nDef = LEVELS[G.level - 1];
+                    $('avatarEl').textContent = nDef.emoji;
+                    $('avatarEl').appendChild($('levelBadge'));
+                    levelupSub.textContent = 'You reached Level ' + G.level + ' ' + nDef.emoji;
+                    levelupOverlay.classList.add('show');
+                    SFX.levelup();
+                    checkAchievements();
+                }
+            }
+
+            let achQueue = [], achShowing = false;
+
+            function checkAchievements() {
+                ACHIEVEMENTS.forEach(a => {
+                    if (!G.unlocked.has(a.id) && a.check(G)) {
+                        G.unlocked.add(a.id);
+                        achQueue.push(a);
+                    }
+                });
+                if (!achShowing) drainAch();
+            }
+
+            function drainAch() {
+                if (!achQueue.length) { achShowing = false; return; }
+                achShowing = true;
+                const a = achQueue.shift();
+                achIcon.textContent = a.icon; achMsg.textContent = a.msg;
+                achToast.classList.add('show');
+                setTimeout(() => { achToast.classList.remove('show'); setTimeout(drainAch, 400); }, 3200);
+            }
+
+            function renderHistory() {
+                [...histRow.querySelectorAll('.hdot')].forEach(d => d.remove());
+                G.history.slice(-14).forEach(o => {
+                    const d = document.createElement('span'); d.className = 'hdot ' + o; histRow.appendChild(d);
+                });
+            }
+
+            function updateCombo() {
+                if (G.streak >= 3) {
+                    const msgs = { 3: '🔥 3× STREAK!', 4: '💥 4× STREAK!', 5: '⚡ 5× STREAK!! UNSTOPPABLE!', 6: '👑 6× STREAK!!! LEGENDARY!!' };
+                    comboBanner.textContent = msgs[G.streak] || ('🌟 ' + G.streak + '× STREAK!!!');
+                    comboBanner.classList.remove('hidden');
+                } else {
+                    comboBanner.classList.add('hidden');
+                }
+            }
+
+            function setIcon(el, type, col) {
+                el.innerHTML = ICONS[type];
+                el.style.color = col ? `var(${col})` : 'var(--rps-ink3)';
+            }
+
+            function setBusy(v) {
+                G.busy = v;
+                choiceBtns.forEach(b => { b.disabled = v; });
+                puPeek.disabled   = v || G.xp < 30;
+                puDouble.disabled = v || G.xp < 40;
+                puUndo.disabled   = v || G.xp < 60;
+            }
+
+            function playRound(playerChoice) {
+                if (G.busy) return;
+                setBusy(true); SFX.click();
+
+                choiceBtns.forEach(b => b.classList.remove('chosen', 'peek-highlight'));
+                choiceBtns.find(b => b.dataset.c === playerChoice).classList.add('chosen');
+
+                setIcon(youSvg, playerChoice, COL[playerChoice]);
+                youPick.classList.add('armed', 'pop');
+                youPick.style.setProperty('--ac', `var(${COL[playerChoice]})`);
+                youPick.style.setProperty('--ag', GLOW[playerChoice]);
+                setTimeout(() => youPick.classList.remove('pop'), 450);
+
+                aiPick.classList.add('thinking');
+                aiSvg.style.opacity = '0';
+                G.peekActive = false;
+
+                const RL = 157;
+                ringFg.style.strokeDashoffset = String(RL);
+                const totalTicks = 14, tickMs = 50;
+                let t = 0;
+                const timer = setInterval(() => {
+                    t++;
+                    ringFg.style.strokeDashoffset = String(RL * (1 - t / totalTicks));
+                    if (t % 5 === 0) SFX.tick();
+                    if (t >= totalTicks) clearInterval(timer);
+                }, tickMs);
+
+                setTimeout(() => {
+                    const aiChoice = aiChoose();
+                    aiPick.classList.remove('thinking');
+                    aiSvg.style.opacity = '1';
+                    setIcon(aiSvg, aiChoice, COL[aiChoice]);
+                    aiPick.classList.add('armed', 'pop');
+                    aiPick.style.setProperty('--ac', `var(${COL[aiChoice]})`);
+                    aiPick.style.setProperty('--ag', GLOW[aiChoice]);
+                    setTimeout(() => aiPick.classList.remove('pop'), 450);
+
+                    const res = outcome(playerChoice, aiChoice);
+
+                    G.lastOutcome  = res;
+                    G.lastWinState = { wins: G.wins, losses: G.losses, ties: G.ties, streak: G.streak, xp: G.xp, totalXp: G.totalXp, level: G.level, history: [...G.history] };
+
+                    applyOutcome(res, playerChoice, aiChoice);
+                    G.playerHist.push(playerChoice);
+                    if (G.playerHist.length > 10) G.playerHist.shift();
+                    G.history.push(res);
+                    renderHistory();
+                    updateCombo();
+                    checkAchievements();
+
+                    setTimeout(() => {
+                        ringFg.style.strokeDashoffset = String(RL);
+                        G.round++; $('roundNum').textContent = G.round;
+                        choiceBtns.forEach(b => b.classList.remove('chosen'));
+                        youPick.classList.remove('armed'); aiPick.classList.remove('armed');
+                        setIcon(youSvg, 'unknown'); setIcon(aiSvg, 'unknown');
+                        flash.classList.remove('show');
+                        vsSub.textContent = 'Choose your weapon';
+                        updatePuBtns();
+                        setBusy(false);
+                    }, 1400);
+                }, totalTicks * tickMs + 60);
+            }
+
+            function applyOutcome(res, pc, ac) {
+                let html = '', fc = '';
+                if (res === 'tie') {
+                    G.ties++; G.streak = 0;
+                    bump('tieNum'); $('tieNum').textContent = G.ties;
+                    html = `Both chose <b>${CAP(pc)}</b> — <b class="outcome">It's a tie</b>.`;
+                    fc = 'rgba(232,216,94,.35)'; resultBanner.className = 'result-banner tie';
+                    SFX.tie(); addXp(5);
+                } else if (res === 'win') {
+                    G.wins++; G.streak++; if (G.streak > G.maxStreak) G.maxStreak = G.streak;
+                    bump('winNum'); $('winNum').textContent = G.wins;
+                    $('streakCount').textContent = G.streak;
+                    html = `<b>${CAP(pc)}</b> ${VERB[pc]} <b>${CAP(ac)}</b> — <b class="outcome">You win!</b>`;
+                    fc = GLOW[pc]; resultBanner.className = 'result-banner win';
+                    SFX.win(); addXp(10 + G.streak * 3);
+                } else {
+                    G.losses++; G.streak = 0;
+                    bump('loseNum'); $('loseNum').textContent = G.losses;
+                    $('streakCount').textContent = G.streak;
+                    html = `<b>${CAP(ac)}</b> ${VERB[ac]} <b>${CAP(pc)}</b> — <b class="outcome">You lose.</b>`;
+                    fc = GLOW[ac]; resultBanner.className = 'result-banner lose';
+                    SFX.lose(); addXp(2);
+                }
+                resultBanner.innerHTML = `<span>${html}</span>`;
+                flash.style.setProperty('--fc', fc); flash.classList.add('show');
+                vsSub.textContent = res === 'win' ? '🎉 Winner!' : res === 'lose' ? '😤 Retry!' : '🤝 Draw';
+            }
+
+            function bump(id) { const e = $(id); e.classList.add('pop'); setTimeout(() => e.classList.remove('pop'), 200); }
+
+            function updatePuBtns() {
+                puPeek.disabled   = G.busy || G.xp < 30;
+                puDouble.disabled = G.busy || G.xp < 40;
+                puUndo.disabled   = G.busy || G.xp < 60 || !G.lastWinState;
+            }
+
+            puPeek.addEventListener('click', () => {
+                if (G.xp < 30 || G.busy) return;
+                G.xp -= 30; G.totalXp -= 30;
+                $('xpNumDisplay').textContent = G.totalXp;
+                SFX.powerup();
+                const aiLikely  = aiChoose();
+                const safePick  = Object.keys(BEATS).find(k => BEATS[k] === aiLikely);
+                choiceBtns.forEach(b => { if (b.dataset.c === safePick) b.classList.add('peek-highlight'); });
+                G.peekActive = true;
+                flash.style.setProperty('--fc', 'rgba(126,200,227,.4)'); flash.classList.add('show');
+                setTimeout(() => flash.classList.remove('show'), 1000);
+                showXpToast('👁️ PEEK!');
+                updatePuBtns();
+            });
+
+            puDouble.addEventListener('click', () => {
+                if (G.xp < 40 || G.busy) return;
+                G.xp -= 40; G.totalXp -= 40;
+                $('xpNumDisplay').textContent = G.totalXp;
+                G.doubleNext = true;
+                SFX.powerup();
+                showXpToast('⚡ DOUBLE XP!');
+                puDouble.style.borderColor = 'var(--rps-win)';
+                setTimeout(() => puDouble.style.borderColor = '', 1400);
+                updatePuBtns();
+            });
+
+            puUndo.addEventListener('click', () => {
+                if (G.xp < 60 || G.busy || !G.lastWinState || G.lastOutcome !== 'lose') return;
+                const s = G.lastWinState;
+                G.wins = s.wins; G.losses = s.losses; G.ties = s.ties;
+                G.streak = s.streak; G.xp = s.xp - 60; G.totalXp = s.totalXp - 60; G.level = s.level;
+                G.history = s.history;
+                $('winNum').textContent = G.wins; $('loseNum').textContent = G.losses; $('tieNum').textContent = G.ties;
+                $('xpNumDisplay').textContent = G.totalXp; $('streakCount').textContent = G.streak;
+                renderHistory(); updateLevelBar();
+                resultBanner.className = 'result-banner';
+                resultBanner.innerHTML = '<span>Last loss reversed! Choose again.</span>';
+                SFX.powerup(); showXpToast('↩️ UNDO!');
+                G.lastWinState = null; G.lastOutcome = null;
+                G._usedUndo = true;
+                updatePuBtns(); checkAchievements();
+            });
+
+            diffBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    diffBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    G.diff = btn.dataset.diff;
+                    $('diffLabel').textContent = CAP(G.diff);
+                    SFX.click();
+                });
+            });
+
+            $('muteBtn').addEventListener('click', () => {
+                const v = !SFX.isOn(); SFX.setOn(v);
+                $('soundIco').innerHTML = v
+                    ? '<path d="M4 9v6h4l5 5V4L8 9H4z"/><path d="M16 8a5 5 0 010 8"/><path d="M18.5 5.5a8.5 8.5 0 010 13"/>'
+                    : '<path d="M4 9v6h4l5 5V4L8 9H4z"/><line x1="16" y1="9" x2="21" y2="14"/><line x1="21" y1="9" x2="16" y2="14"/>';
+            });
+
+            $('resetBtn').addEventListener('click', () => {
+                Object.assign(G, {
+                    wins: 0, losses: 0, ties: 0, round: 1, history: [], playerHist: [],
+                    xp: 0, totalXp: 0, level: 1, streak: 0, maxStreak: 0,
+                    busy: false, doubleNext: false, peekActive: false, lastOutcome: null, lastWinState: null, _usedUndo: false
+                });
+                G.unlocked = new Set();
+                $('winNum').textContent = '0'; $('loseNum').textContent = '0'; $('tieNum').textContent = '0';
+                $('xpNumDisplay').textContent = '0'; $('roundNum').textContent = '1'; $('streakCount').textContent = '0';
+                $('avatarEl').textContent = '😤'; $('avatarEl').appendChild($('levelBadge'));
+                $('avatarEl').querySelector('.avatar-badge').textContent = 'LV1';
+                $('xpBar').style.width = '0%'; $('xpTxt').textContent = '0 / 100 XP';
+                renderHistory(); comboBanner.classList.add('hidden');
+                resultBanner.className = 'result-banner';
+                resultBanner.innerHTML = '<span>Pick Rock, Paper, or Scissors to start the duel.</span>';
+                choiceBtns.forEach(b => b.classList.remove('chosen', 'peek-highlight'));
+                youPick.classList.remove('armed'); aiPick.classList.remove('armed');
+                setIcon(youSvg, 'unknown'); setIcon(aiSvg, 'unknown');
+                flash.classList.remove('show'); vsSub.textContent = 'Choose your weapon';
+                updatePuBtns(); SFX.click();
+            });
+
+            choiceBtns.forEach(b => b.addEventListener('click', () => playRound(b.dataset.c)));
+
+            document.addEventListener('keydown', e => {
+                if (e.key === 'q' || e.key === 'Q') playRound('rock');
+                if (e.key === 'w' || e.key === 'W') playRound('paper');
+                if (e.key === 'e' || e.key === 'E') playRound('scissors');
+            });
+
+            $('levelupOk').addEventListener('click', () => { levelupOverlay.classList.remove('show'); SFX.click(); });
+
+            updatePuBtns();
+
+        })();
+    </script>
+
+</body>
+</html>

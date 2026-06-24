@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>NEXUS — Arcade Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Anton+SC&display=swap"
+        rel="stylesheet">
+
+    <style>
+        :root {
+            --font-mono: "Space Mono", monospace;
+            --font-display: "Anton SC", sans-serif;
+            --bg: #000;
+            --ink: #fff;
+            --ink-60: rgba(255, 255, 255, 0.6);
+            --ink-40: rgba(255, 255, 255, 0.4);
+            --ink-25: rgba(255, 255, 255, 0.25);
+            --glass: rgba(255, 255, 255, 0.08);
+            --glass-strong: rgba(255, 255, 255, 0.15);
+            --line: rgba(255, 255, 255, 0.10);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            background: #000;
+            color: #fff;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            font-family: var(--font-mono);
+            scroll-behavior: smooth;
+        }
+
+        ::selection {
+            background: #fff;
+            color: #000;
+        }
+
+        /* ---------- dot grid + watermark ---------- */
+        .dot-grid {
+            position: fixed;
+            inset: 0;
+            background-image: radial-gradient(#ffffff 1px, transparent 1px);
+            background-size: 24px 24px;
+            opacity: 0.05;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, calc(-50% + 30px));
+            font-family: var(--font-display);
+            text-transform: uppercase;
+            letter-spacing: -4px;
+            font-size: clamp(110px, 26vw, 460px);
+            line-height: 1;
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 0;
+            background: radial-gradient(circle, rgba(142, 127, 148, 0) 0%, #8E7F94 70%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            opacity: 0.10;
+            user-select: none;
+        }
+
+        /* ---------- NAVBAR ---------- */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            z-index: 50;
+            opacity: 0;
+            transition: opacity .8s ease;
+        }
+
+        .navbar.in {
+            opacity: 1;
+        }
+
+        .nav-left {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .logo-pill {
+            height: 48px;
+            padding: 0 20px;
+            background: var(--glass-strong);
+            backdrop-filter: blur(12px);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: background .2s ease, transform .15s ease;
+        }
+
+        .logo-pill:hover {
+            background: rgba(255, 255, 255, 0.22);
+            transform: scale(1.02);
+        }
+
+        .logo-pill:active {
+            transform: scale(0.98);
+        }
+
+        .logo-pill span {
+            font-size: 16px;
+            font-weight: 500;
+            letter-spacing: -0.01em;
+        }
+
+        .nx-logo {
+            width: 18px;
+            height: 18px;
+        }
+
+        .menu-pill {
+            height: 48px;
+            width: 48px;
+            background: var(--glass-strong);
+            backdrop-filter: blur(12px);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+            transition: width .45s cubic-bezier(.2, .9, .25, 1);
+            cursor: pointer;
+        }
+
+        .menu-pill.open {
+            width: 240px;
+        }
+
+        .hamburger {
+            width: 48px;
+            height: 48px;
+            min-width: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .hamburger span {
+            position: absolute;
+            width: 18px;
+            height: 1.5px;
+            background: #fff;
+            transition: transform .35s cubic-bezier(.2, .9, .25, 1), opacity .25s ease;
+        }
+
+        .hamburger span:nth-child(1) {
+            transform: translateY(-5px);
+        }
+
+        .hamburger span:nth-child(3) {
+            transform: translateY(5px);
+        }
+
+        .menu-pill.open .hamburger span:nth-child(1) {
+            transform: translateY(0) rotate(45deg);
+        }
+
+        .menu-pill.open .hamburger span:nth-child(2) {
+            opacity: 0;
+            transform: scaleX(0);
+        }
+
+        .menu-pill.open .hamburger span:nth-child(3) {
+            transform: translateY(0) rotate(-45deg);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 22px;
+            align-items: center;
+            padding-right: 22px;
+            opacity: 0;
+            transform: translateX(15px);
+            transition: opacity .3s ease .1s, transform .3s ease .1s;
+            white-space: nowrap;
+        }
+
+        .menu-pill.open .nav-links {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .nav-links a {
+            color: var(--ink-60);
+            text-decoration: none;
+            font-size: 16px;
+            transition: color .2s ease;
+        }
+
+        .nav-links a:hover {
+            color: #fff;
+        }
+
+        .dl-btn {
+            height: 48px;
+            padding: 0 26px;
+            background: #fff;
+            color: #000;
+            border-radius: 999px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 15px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background .2s ease, transform .15s ease;
+        }
+
+        .dl-btn:hover {
+            background: #e2e2e6;
+            transform: scale(1.03);
+        }
+
+        .dl-btn:active {
+            transform: scale(0.97);
+        }
+
+        @media (max-width:639px) {
+            .navbar {
+                height: 64px;
+                padding: 0 14px;
+            }
+
+            .logo-pill {
+                height: 36px;
+                padding: 0 14px;
+                border-radius: 10px;
+            }
+
+            .logo-pill span {
+                font-size: 13px;
+            }
+
+            .menu-pill {
+                height: 36px;
+                width: 36px;
+                border-radius: 10px;
+            }
+
+            .menu-pill.open {
+                width: 170px;
+            }
+
+            .hamburger {
+                width: 36px;
+                height: 36px;
+                min-width: 36px;
+            }
+
+            .hamburger span {
+                width: 14px;
+                height: 1.2px;
+            }
+
+            .nav-links a {
+                font-size: 13px;
+            }
+
+            .dl-btn {
+                height: 36px;
+                padding: 0 14px;
+                font-size: 13px;
+                border-radius: 999px;
+            }
+        }
+
+        /* ---------- HERO ---------- */
+        .hero {
+            position: relative;
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            padding: 96px 24px 48px;
+            z-index: 1;
+        }
+
+        @media (min-width:768px) {
+            .hero {
+                padding: 96px 64px 64px;
+            }
+        }
+
+        .hero-spacer {
+            flex: 1;
+        }
+
+        .eyebrow {
+            color: var(--ink-40);
+            font-size: 13px;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            margin-bottom: 18px;
+            opacity: 0;
+            transition: opacity .9s ease;
+        }
+
+        .eyebrow.in {
+            opacity: 1;
+        }
+
+        .hero h1 {
+            font-weight: 400;
+            line-height: 0.95;
+            letter-spacing: -0.03em;
+            font-size: clamp(40px, 10vw, 104px);
+            margin-bottom: 22px;
+        }
+
+        .hero h1 .row {
+            min-height: 1.1em;
+            display: block;
+        }
+
+        .hero p {
+            max-width: 480px;
+            font-size: 14px;
+            color: var(--ink-60);
+            line-height: 1.6;
+            opacity: 0;
+            transform: translateY(25px);
+            transition: opacity .9s cubic-bezier(.215, .61, .355, 1), transform .9s cubic-bezier(.215, .61, .355, 1);
+            transition-delay: .2s;
+        }
+
+        .hero p.in {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .hero-bottom {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        @media (min-width:768px) {
+            .hero-bottom {
+                flex-direction: row;
+                align-items: flex-end;
+                justify-content: space-between;
+            }
+        }
+
+        .scroll-cue {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--ink-40);
+            font-size: 13px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .scroll-cue .bar {
+            width: 1px;
+            height: 38px;
+            background: var(--ink-25);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .scroll-cue .bar::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: -100%;
+            width: 100%;
+            height: 100%;
+            background: #fff;
+            animation: drip 1.8s ease-in-out infinite;
+        }
+
+        @keyframes drip {
+            0% {
+                top: -100%;
+            }
+
+            100% {
+                top: 100%;
+            }
+        }
+
+        /* scramble-in span */
+        .scramble {
+            display: inline-block;
+            white-space: pre;
+        }
+
+        /* ---------- GAMES SECTION ---------- */
+        .games {
+            position: relative;
+            z-index: 1;
+            padding: 60px 24px 100px;
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+
+        @media (min-width:768px) {
+            .games {
+                padding: 80px 64px 140px;
+            }
+        }
+
+        .games-head {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-bottom: 48px;
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity .9s ease, transform .9s ease;
+        }
+
+        .games-head.in {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .games-head .sub {
+            color: var(--ink-40);
+            font-size: 13px;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+        }
+
+        .games-head h2 {
+            font-weight: 300;
+            letter-spacing: -0.02em;
+            font-size: clamp(28px, 6vw, 56px);
+            line-height: 1.1;
+            max-width: 720px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        @media (min-width:640px) {
+            .grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 24px;
+            }
+        }
+
+        .card {
+            position: relative;
+            border-radius: 18px;
+            overflow: hidden;
+            border: 1px solid var(--line);
+            background: #070708;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity .7s ease, transform .7s ease, border-color .3s ease;
+            text-decoration: none;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card.in {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .card:hover {
+            border-color: rgba(255, 255, 255, 0.28);
+        }
+
+        .card-art {
+            position: relative;
+            aspect-ratio: 16/10;
+            overflow: hidden;
+        }
+
+        .card-art canvas,
+        .card-art .fallback {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .card-art::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.75) 100%);
+        }
+
+        .card-tag {
+            position: absolute;
+            top: 14px;
+            left: 14px;
+            font-size: 11px;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.65);
+            background: rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(6px);
+            padding: 5px 10px;
+            border-radius: 999px;
+            z-index: 2;
+        }
+
+        .card-play {
+            position: absolute;
+            bottom: 14px;
+            right: 14px;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.92);
+            color: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform: scale(0.85) rotate(-15deg);
+            opacity: 0;
+            transition: transform .35s cubic-bezier(.2, .9, .25, 1), opacity .25s ease;
+            z-index: 2;
+        }
+
+        .card:hover .card-play {
+            opacity: 1;
+            transform: scale(1) rotate(0deg);
+        }
+
+        .card-art canvas {
+            transition: transform .6s ease;
+        }
+
+        .card:hover .card-art canvas {
+            transform: scale(1.06);
+        }
+
+        .card-body {
+            padding: 22px 22px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+        }
+
+        .card-name {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+        }
+
+        .card-tagline {
+            font-size: 13px;
+            color: var(--ink-40);
+            line-height: 1.55;
+        }
+
+        .card-meta {
+            margin-top: auto;
+            padding-top: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--ink-25);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        /* locked / coming soon card */
+        .card.locked {
+            cursor: default;
+            border-style: dashed;
+        }
+
+        .card.locked .card-art {
+            filter: grayscale(1) brightness(0.6);
+        }
+
+        .card.locked .card-play {
+            display: none;
+        }
+
+        .card.locked .card-name {
+            color: var(--ink-60);
+        }
+
+        /* ---------- FOOTER ---------- */
+        footer {
+            position: relative;
+            z-index: 1;
+            border-top: 1px solid var(--line);
+            padding: 40px 24px 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        @media (min-width:768px) {
+            footer {
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-between;
+                padding: 40px 64px 28px;
+            }
+        }
+
+        .foot-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--ink-60);
+            font-size: 14px;
+        }
+
+        .foot-brand svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        footer .copy {
+            color: var(--ink-25);
+            font-size: 12px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="dot-grid"></div>
+
+    <!-- NAVBAR -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-left">
+            <div class="logo-pill">
+                <svg class="nx-logo" viewBox="-50 -50 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <g fill="#fff">
+                        <path
+                            d="M 1.5,23 L 1.5,33 C 1.5,38.5 6,43 11.5,43 L 16.5,43 C 22,43 26.5,38.5 26.5,33 Q 28,28 33,26.5 C 38.5,26.5 43,22 43,16.5 L 43,11.5 C 43,6 38.5,1.5 33,1.5 L 23,1.5 Q 12,12 1.5,23 Z" />
+                        <path
+                            d="M 1.5,23 L 1.5,33 C 1.5,38.5 6,43 11.5,43 L 16.5,43 C 22,43 26.5,38.5 26.5,33 Q 28,28 33,26.5 C 38.5,26.5 43,22 43,16.5 L 43,11.5 C 43,6 38.5,1.5 33,1.5 L 23,1.5 Q 12,12 1.5,23 Z"
+                            transform="rotate(90)" />
+                        <path
+                            d="M 1.5,23 L 1.5,33 C 1.5,38.5 6,43 11.5,43 L 16.5,43 C 22,43 26.5,38.5 26.5,33 Q 28,28 33,26.5 C 38.5,26.5 43,22 43,16.5 L 43,11.5 C 43,6 38.5,1.5 33,1.5 L 23,1.5 Q 12,12 1.5,23 Z"
+                            transform="rotate(180)" />
+                        <path
+                            d="M 1.5,23 L 1.5,33 C 1.5,38.5 6,43 11.5,43 L 16.5,43 C 22,43 26.5,38.5 26.5,33 Q 28,28 33,26.5 C 38.5,26.5 43,22 43,16.5 L 43,11.5 C 43,6 38.5,1.5 33,1.5 L 23,1.5 Q 12,12 1.5,23 Z"
+                            transform="rotate(270)" />
+                    </g>
+                </svg>
+                <span>NEXUS</span>
+            </div>
+
+            <div class="menu-pill" id="menuPill">
+                <div class="hamburger" id="hamburgerBtn">
+                    <span></span><span></span><span></span>
+                </div>
+                <div class="nav-links">
+                    <a href="#games" data-scramble>Games</a>
+                    <a href="#footer" data-scramble>About</a>
+                </div>
+            </div>
+        </div>
+
+        <a href="#games" class="dl-btn">
+            <span data-scramble>Play Now</span>
+        </a>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero">
+        <div class="watermark">ARCADE</div>
+
+        <div class="hero-spacer"></div>
+
+        <div class="hero-bottom">
+            <div>
+                <div class="eyebrow" id="eyebrow">Nexus Arcade · Vol. 01</div>
+                <h1>
+                    <span class="row"><span class="scramble" id="line1"></span></span>
+                    <span class="row"><span class="scramble" id="line2"></span></span>
+                </h1>
+                <p id="heroPara">Four self-contained worlds, one bento. No installs, no frameworks — just glass,
+                    gradient, and game logic running straight off the page.</p>
+            </div>
+
+            <div class="scroll-cue">
+                <div class="bar"></div>
+                <span>Scroll</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- GAMES -->
+    <section class="games" id="games">
+        <div class="games-head" id="gamesHead">
+            <div class="sub">The Lineup</div>
+            <h2>Pick a board, pick a fight — every game is a single file, ready to run.</h2>
+        </div>
+
+        <div class="grid" id="grid">
+
+            <a class="card" href="snake.html" data-card>
+                <div class="card-art">
+                    <canvas data-canvas="snake"></canvas>
+                    <span class="card-tag">Arcade</span>
+                    <div class="card-play">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                            <path d="M5 3l16 9-16 9V3z" fill="currentColor" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="card-name">Snake</div>
+                    <div class="card-tagline">A glass-walled grid, a hungry line, and nowhere to hide.</div>
+                    <div class="card-meta"><span>Vanilla JS</span><span>01</span></div>
+                </div>
+            </a>
+
+            <a class="card" href="tictactoe.html" data-card>
+                <div class="card-art">
+                    <canvas data-canvas="ttt"></canvas>
+                    <span class="card-tag">Strategy</span>
+                    <div class="card-play">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                            <path d="M5 3l16 9-16 9V3z" fill="currentColor" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="card-name">Tic&nbsp;·&nbsp;Tac&nbsp;·&nbsp;Toe</div>
+                    <div class="card-tagline">An unbeatable minimax mind, three rows to outsmart it.</div>
+                    <div class="card-meta"><span>Minimax AI</span><span>02</span></div>
+                </div>
+            </a>
+
+            <a class="card" href="rps.html" data-card>
+                <div class="card-art">
+                    <canvas data-canvas="rps"></canvas>
+                    <span class="card-tag">Versus</span>
+                    <div class="card-play">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                            <path d="M5 3l16 9-16 9V3z" fill="currentColor" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="card-name">Rock&nbsp;/&nbsp;Paper&nbsp;/&nbsp;Scissors</div>
+                    <div class="card-tagline">Cinematic best-of, one liquid-glass throw at a time.</div>
+                    <div class="card-meta"><span>React + JS</span><span>03</span></div>
+                </div>
+            </a>
+
+            <a class="card" href="memory.html" data-card>
+                <div class="card-art">
+                    <canvas data-canvas="memory"></canvas>
+                    <span class="card-tag">Slot 04</span>
+                    <div class="card-play">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                            <path d="M5 3l16 9-16 9V3z" fill="currentColor" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="card-name">Recall</div>
+                    <div class="card-tagline">Eight pairs, one glass board — hold the pattern in your head.</div>
+                    <div class="card-meta"><span>Matching</span><span>04</span></div>
+                </div>
+            </a>
+
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer id="footer">
+        <div class="foot-brand">
+            <svg viewBox="-50 -50 100 100" xmlns="http://www.w3.org/2000/svg">
+                <g fill="currentColor">
+                    <path
+                        d="M 1.5,23 L 1.5,33 C 1.5,38.5 6,43 11.5,43 L 16.5,43 C 22,43 26.5,38.5 26.5,33 Q 28,28 33,26.5 C 38.5,26.5 43,22 43,16.5 L 43,11.5 C 43,6 38.5,1.5 33,1.5 L 23,1.5 Q 12,12 1.5,23 Z" />
+                    <path
+                        d="M 1.5,23 L 1.5,33 C 1.5,38.5 6,43 11.5,43 L 16.5,43 C 22,43 26.5,38.5 26.5,33 Q 28,28 33,26.5 C 38.5,26.5 43,22 43,16.5 L 43,11.5 C 43,6 38.5,1.5 33,1.5 L 23,1.5 Q 12,12 1.5,23 Z"
+                        transform="rotate(90)" />
+                    <path
+                        d="M 1.5,23 L 1.5,33 C 1.5,38.5 6,43 11.5,43 L 16.5,43 C 22,43 26.5,38.5 26.5,33 Q 28,28 33,26.5 C 38.5,26.5 43,22 43,16.5 L 43,11.5 C 43,6 38.5,1.5 33,1.5 L 23,1.5 Q 12,12 1.5,23 Z"
+                        transform="rotate(180)" />
+                    <path
+                        d="M 1.5,23 L 1.5,33 C 1.5,38.5 6,43 11.5,43 L 16.5,43 C 22,43 26.5,38.5 26.5,33 Q 28,28 33,26.5 C 38.5,26.5 43,22 43,16.5 L 43,11.5 C 43,6 38.5,1.5 33,1.5 L 23,1.5 Q 12,12 1.5,23 Z"
+                        transform="rotate(270)" />
+                </g>
+            </svg>
+            <span>NEXUS Arcade</span>
+        </div>
+        <div class="copy">© 2026 NEXUS. Built single-file. No frameworks, no friction.</div>
+    </footer>
+
+    <script>
+        /* ============ ScrambleIn ============ */
+        const CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+~|}{[]:;?><";
+
+        function scrambleIn(el, text, delayMs) {
+            let revealed = 0;
+            const total = text.length;
+            setTimeout(() => {
+                const iv = setInterval(() => {
+                    revealed += 0.5;
+                    let out = "";
+                    for (let i = 0; i < total; i++) {
+                        const ch = text[i];
+                        if (ch === " ") { out += " "; continue; }
+                        if (i < revealed) { out += ch; }
+                        else if (i < revealed + 3) { out += CHARS[Math.floor(Math.random() * CHARS.length)]; }
+                        else { out += ""; }
+                    }
+                    el.textContent = out;
+                    if (revealed >= total) { clearInterval(iv); el.textContent = text; }
+                }, 25);
+            }, delayMs);
+        }
+
+        /* ============ ScrambleText (hover) ============ */
+        function attachScrambleText(el) {
+            const original = el.textContent;
+            let frame = 0, iv = null;
+            el.addEventListener("mouseenter", () => {
+                frame = 0;
+                clearInterval(iv);
+                iv = setInterval(() => {
+                    frame++;
+                    const revealCount = Math.floor(frame / 4);
+                    let out = "";
+                    for (let i = 0; i < original.length; i++) {
+                        if (original[i] === " ") { out += " "; continue; }
+                        out += i < revealCount ? original[i] : CHARS[Math.floor(Math.random() * CHARS.length)];
+                    }
+                    el.textContent = out;
+                    if (revealCount >= original.length) { clearInterval(iv); el.textContent = original; }
+                }, 25);
+            });
+            el.addEventListener("mouseleave", () => {
+                clearInterval(iv);
+                el.textContent = original;
+            });
+        }
+
+        document.querySelectorAll("[data-scramble]").forEach(attachScrambleText);
+
+        /* ============ Hero entrance ============ */
+        window.addEventListener("DOMContentLoaded", () => {
+            setTimeout(() => {
+                document.getElementById("navbar").classList.add("in");
+                document.getElementById("eyebrow").classList.add("in");
+                document.getElementById("heroPara").classList.add("in");
+                scrambleIn(document.getElementById("line1"), "Choose Your", 200);
+                scrambleIn(document.getElementById("line2"), "Battlefield", 500);
+            }, 300);
+        });
+
+        /* ============ Hamburger toggle ============ */
+        const menuPill = document.getElementById("menuPill");
+        document.getElementById("hamburgerBtn").addEventListener("click", () => {
+            menuPill.classList.toggle("open");
+        });
+
+        /* ============ Scroll reveals ============ */
+        const revealTargets = [
+            document.getElementById("gamesHead"),
+            ...document.querySelectorAll("[data-card]")
+        ];
+        const io = new IntersectionObserver((entries) => {
+            entries.forEach((entry, idx) => {
+                if (entry.isIntersecting) {
+                    setTimeout(() => entry.target.classList.add("in"), idx * 90);
+                    io.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.2 });
+        revealTargets.forEach(t => t && io.observe(t));
+
+        /* ============ Card art — generated previews ============ */
+        function sizeCanvas(c) {
+            const rect = c.parentElement.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            c.width = rect.width * dpr;
+            c.height = rect.height * dpr;
+            const ctx = c.getContext("2d");
+            ctx.scale(dpr, dpr);
+            return { ctx, w: rect.width, h: rect.height };
+        }
+
+        function drawSnake(c) {
+            const { ctx, w, h } = sizeCanvas(c);
+            ctx.fillStyle = "#070b08"; ctx.fillRect(0, 0, w, h);
+            const grad = ctx.createRadialGradient(w * 0.3, h * 0.3, 0, w * 0.3, h * 0.3, w * 0.9);
+            grad.addColorStop(0, "rgba(80,255,150,0.18)");
+            grad.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+
+            const cell = Math.max(14, Math.min(w, h) / 14);
+            ctx.strokeStyle = "rgba(255,255,255,0.05)";
+            for (let x = 0; x < w; x += cell) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+            for (let y = 0; y < h; y += cell) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+            const path = [[2, 7], [3, 7], [4, 7], [5, 7], [5, 6], [5, 5], [6, 5], [7, 5]];
+            ctx.fillStyle = "#5CFF96";
+            path.forEach(([gx, gy], i) => {
+                const r = i === path.length - 1 ? cell * 0.46 : cell * 0.4;
+                ctx.beginPath();
+                ctx.arc(gx * cell + cell / 2, gy * cell + cell / 2, r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.fillStyle = "#fff";
+            ctx.beginPath(); ctx.arc(10 * cell + cell / 2, 4 * cell + cell / 2, cell * 0.3, 0, Math.PI * 2); ctx.fill();
+        }
+
+        function drawTTT(c) {
+            const { ctx, w, h } = sizeCanvas(c);
+            ctx.fillStyle = "#06070b"; ctx.fillRect(0, 0, w, h);
+            const grad = ctx.createRadialGradient(w * 0.7, h * 0.3, 0, w * 0.7, h * 0.3, w);
+            grad.addColorStop(0, "rgba(110,140,255,0.18)");
+            grad.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+
+            const size = Math.min(w, h) * 0.62;
+            const ox = (w - size) / 2, oy = (h - size) / 2;
+            ctx.strokeStyle = "rgba(255,255,255,0.35)";
+            ctx.lineWidth = 1.4;
+            for (let i = 1; i < 3; i++) {
+                ctx.beginPath(); ctx.moveTo(ox + size / 3 * i, oy); ctx.lineTo(ox + size / 3 * i, oy + size); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(ox, oy + size / 3 * i); ctx.lineTo(ox + size, oy + size / 3 * i); ctx.stroke();
+            }
+            const cellS = size / 3;
+            function center(r, col) { return [ox + col * cellS + cellS / 2, oy + r * cellS + cellS / 2]; }
+
+            ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.2;
+            [[0, 0], [1, 1], [2, 2]].forEach(([r, c2]) => {
+                const [cx, cy] = center(r, c2); const rr = cellS * 0.22;
+                ctx.beginPath(); ctx.moveTo(cx - rr, cy - rr); ctx.lineTo(cx + rr, cy + rr);
+                ctx.moveTo(cx + rr, cy - rr); ctx.lineTo(cx - rr, cy + rr); ctx.stroke();
+            });
+            ctx.strokeStyle = "#7E9CFF";
+            [[0, 2], [1, 0]].forEach(([r, c2]) => {
+                const [cx, cy] = center(r, c2); const rr = cellS * 0.24;
+                ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.stroke();
+            });
+        }
+
+        function drawRPS(c) {
+            const { ctx, w, h } = sizeCanvas(c);
+            ctx.fillStyle = "#0a0610"; ctx.fillRect(0, 0, w, h);
+            const grad = ctx.createRadialGradient(w * 0.5, h * 0.5, 0, w * 0.5, h * 0.5, w * 0.9);
+            grad.addColorStop(0, "rgba(200,120,255,0.20)");
+            grad.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+
+            const labels = ["✊", "✋", "✌"];
+            const positions = [[w * 0.22, h * 0.62], [w * 0.5, h * 0.32], [w * 0.78, h * 0.62]];
+            ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            const fs = Math.min(w, h) * 0.26;
+            ctx.font = fs + "px sans-serif";
+            positions.forEach(([x, y], i) => {
+                ctx.save();
+                ctx.shadowColor = "rgba(200,120,255,0.5)";
+                ctx.shadowBlur = 18;
+                ctx.fillStyle = i === 1 ? "#fff" : "rgba(255,255,255,0.55)";
+                ctx.fillText(labels[i], x, y);
+                ctx.restore();
+            });
+        }
+
+        function drawMemory(c) {
+            const { ctx, w, h } = sizeCanvas(c);
+            ctx.fillStyle = "#0a0a0c"; ctx.fillRect(0, 0, w, h);
+            const grad = ctx.createRadialGradient(w * 0.5, h * 0.4, 0, w * 0.5, h * 0.4, w * 0.9);
+            grad.addColorStop(0, "rgba(200,120,255,0.16)");
+            grad.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+
+            const cols = 4, rows = 3;
+            const pad = Math.min(w, h) * 0.08;
+            const gap = Math.min(w, h) * 0.045;
+            const cellW = (w - pad * 2 - gap * (cols - 1)) / cols;
+            const cellH = (h - pad * 2 - gap * (rows - 1)) / rows;
+            const symbols = ["◆", "●", "▲", "■", "✦", "◉"];
+            const revealed = [1, 4, 7]; // a few flipped tiles for atmosphere
+
+            let i = 0;
+            for (let r = 0; r < rows; r++) {
+                for (let cI = 0; cI < cols; cI++) {
+                    const x = pad + cI * (cellW + gap);
+                    const y = pad + r * (cellH + gap);
+                    const isUp = revealed.includes(i);
+                    ctx.beginPath();
+                    ctx.roundRect ? ctx.roundRect(x, y, cellW, cellH, cellW * 0.18) : ctx.rect(x, y, cellW, cellH);
+                    if (isUp) {
+                        ctx.fillStyle = "rgba(200,120,255,0.10)";
+                        ctx.fill();
+                        ctx.strokeStyle = "rgba(200,120,255,0.45)";
+                        ctx.lineWidth = 1.2;
+                        ctx.stroke();
+                        ctx.fillStyle = "#fff";
+                        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+                        ctx.font = (cellH * 0.5) + "px sans-serif";
+                        ctx.fillText(symbols[i % symbols.length], x + cellW / 2, y + cellH / 2 + 1);
+                    } else {
+                        ctx.fillStyle = "rgba(255,255,255,0.10)";
+                        ctx.fill();
+                        ctx.strokeStyle = "rgba(255,255,255,0.14)";
+                        ctx.lineWidth = 1;
+                        ctx.stroke();
+                    }
+                    i++;
+                }
+            }
+        }
+
+        function renderAllCanvases() {
+            document.querySelectorAll("canvas[data-canvas]").forEach(c => {
+                const type = c.dataset.canvas;
+                if (type === "snake") drawSnake(c);
+                else if (type === "ttt") drawTTT(c);
+                else if (type === "rps") drawRPS(c);
+                else if (type === "memory") drawMemory(c);
+            });
+        }
+        renderAllCanvases();
+        window.addEventListener("resize", () => {
+            clearTimeout(window.__rzt);
+            window.__rzt = setTimeout(renderAllCanvases, 150);
+        });
+    </script>
+</body>
+
+</html>
